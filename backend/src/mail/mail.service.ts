@@ -65,8 +65,9 @@ export class MailService {
 
   constructor(private readonly prisma: PrismaService) {
     const host = process.env.SMTP_HOST;
-    const user = process.env.SMTP_USER;
-    const pass = process.env.SMTP_PASS;
+    const user = process.env.SMTP_USER?.trim();
+    // Google shows app passwords as 'abcd efgh ijkl mnop'; the spaces are not part of the password.
+    const pass = process.env.SMTP_PASS?.replace(/\s+/g, '');
     const port = Number(process.env.SMTP_PORT) || 587;
     this.from = process.env.MAIL_FROM || user || '';
     if (host && user && pass) {
@@ -81,6 +82,16 @@ export class MailService {
         socketTimeout: 15_000,
       });
       this.logger.log(`Email sending enabled via ${host}:${port}`);
+      // Check the SMTP sign-in once at startup so a wrong user or password shows up immediately.
+      if (process.env.NODE_ENV !== 'test') this.transporter
+        .verify()
+        .then(() => this.logger.log('SMTP sign-in OK'))
+        .catch((err: any) =>
+          this.logger.warn(
+            `SMTP sign-in failed: ${err?.message || err}. For Gmail, SMTP_USER must be the full Gmail/Workspace address ` +
+              'and SMTP_PASS a 16-character App Password (2-Step Verification on).',
+          ),
+        );
     } else {
       this.logger.warn('Email sending disabled: set SMTP_HOST, SMTP_USER and SMTP_PASS to enable it.');
     }
