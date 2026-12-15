@@ -13,7 +13,7 @@ Each entry: ID, area, description, impact. GLOBAL AGENT appends bug entries here
 | KI-007 | Frontend tests | No test framework or tests. | UI changes are validated by type check and build only. |
 | KI-008 | Frontend | employees, payroll and attendance remotes are built but never loaded by the host. | Dead code paths; duplicated screens. |
 | KI-009 | Frontend | AIDLC page and sidebar entry are commented out (by request). | Feature hidden; backend still active. |
-| KI-011 | Frontend | Register page contains a simulated payment form; no payment API exists. | Misleading UX. |
+| KI-011 | Frontend | Register page has a simulated payment form (no payment API); it is labelled "Demo – no charge" and card details are not sent. | Paid plans are not actually billed. |
 | KI-012 | Plans | `standard` and `premium` enable the same modules. | Plans indistinguishable. |
 | KI-016 | API | `PATCH /company/upgrade-plan`, `POST /rag/documents/:id/archive`, and `GET /employees/:id`, `/payroll/:id`, `/attendance/:id` have no frontend caller. | Unused endpoints. |
 

@@ -16,7 +16,7 @@ export default function Login({ onRegister, onForgotPassword }: LoginProps) {
         <LoginForm onRegister={onRegister} onForgotPassword={onForgotPassword} />
       </div>
 
-      <p className="mt-7 text-center text-[14px] text-slate-500">New employee? Check your invitation email.</p>
+      <p className="mt-7 text-center text-[14px] text-slate-500">New employee? Ask your company admin for your sign-in details.</p>
     </div>
   );
 }

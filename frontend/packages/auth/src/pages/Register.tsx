@@ -80,7 +80,7 @@ export default function Register({ onLogin }: RegisterProps) {
       setLoading(true);
       if (plan !== "basic") {
         setPaymentProcessing(true);
-        // Simulate minor payment gateway latency
+        // Demo only: no payment gateway is connected, nothing is charged
         await new Promise((resolve) => setTimeout(resolve, 1500));
         setPaymentProcessing(false);
       }
@@ -96,7 +96,7 @@ export default function Register({ onLogin }: RegisterProps) {
       setMessage(
         plan === "basic"
           ? "Self-registration submitted successfully! Your free tenant account status is pending approval."
-          : `Payment successful and self-registration submitted! Your ${plan} plan is registered. A Super Admin will review and activate your company account.`
+          : `Self-registration submitted! Your ${plan} plan is registered (demo – no payment was taken). A Super Admin will review and activate your company account.`
       );
       
       // Clear fields on success
@@ -264,7 +264,13 @@ export default function Register({ onLogin }: RegisterProps) {
               <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2 border-b border-[var(--border)] pb-2">
                 <CreditCard className="text-primary" size={16} />
                 Payment Information ({plan === "standard" ? "$19.00" : "$49.00"}/month)
+                <span className="ml-auto rounded-full bg-amber-100 px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-wide text-amber-800">
+                  Demo – no charge
+                </span>
               </h3>
+              <div role="note" className="rounded-[10px] border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] text-amber-800">
+                Demo mode: no payment is taken. Use any test card number (for example 4111 1111 1111 1111). Card details are not sent or stored.
+              </div>
               
               <div className="grid gap-4 sm:grid-cols-2 text-sm">
                 <div className="sm:col-span-2">
@@ -340,7 +346,7 @@ export default function Register({ onLogin }: RegisterProps) {
               
               <div className="text-[11px] text-slate-500 flex items-start gap-1">
                 <Shield size={12} className="text-emerald-500 shrink-0 mt-0.5" />
-                <span>Your payment details are encrypted. By subscribing, you authorize recurring monthly charges until canceled.</span>
+                <span>Online payments are not enabled yet. No card is charged now, and no recurring charges are set up.</span>
               </div>
             </div>
           )}
@@ -364,12 +370,12 @@ export default function Register({ onLogin }: RegisterProps) {
             className="hrms-btn-primary w-full !py-3"
           >
             {paymentProcessing
-              ? "Authorizing Card..."
+              ? "Processing..."
               : loading
               ? "Registering Tenant..."
               : plan === "basic"
               ? "Submit Free Registration"
-              : `Pay & Complete Registration`}
+              : "Complete Registration (Demo – no charge)"}
           </button>
         </form>
 

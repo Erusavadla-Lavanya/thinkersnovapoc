@@ -1,13 +1,13 @@
 # Authentication flow
 
-> Last verified: 2026-12-14
+> Last verified: 2026-12-15
 > Sources: backend/src/auth/auth.controller.ts, backend/src/auth/auth.service.ts, backend/src/auth/cognito.service.ts, backend/src/auth/cognito-auth.guard.ts, backend/src/auth/redis.service.ts, frontend/packages/auth/src/services/auth.service.ts, frontend/packages/host/src/utils/api.ts
 
 ## Principles
 
 - **Passwords live only in AWS Cognito.** PostgreSQL never stores them.
 - **Role and tenant come only from PostgreSQL `Auth`.** Token attributes (e.g. `custom:role`) are never trusted.
-- Users exist only after provisioning: tenant registration (admin), employee creation (employee), or the seed (super admin).
+- Users exist only after provisioning: tenant registration (admin), employee creation (employee), or the seed (super admin). `AdminCreateUser` uses `MessageAction: SUPPRESS` (no Cognito invitation email), then `AdminSetUserPassword` sets a permanent password. A generated password is shown once to the admin, who shares it; the user can change it with "Forgot password".
 
 ## Email + password login
 

@@ -156,6 +156,9 @@ export class CognitoService {
           UserPoolId: poolId,
           Username: cleanEmail,
           UserAttributes: attrs,
+          // No Cognito invitation email: its temporary password would be replaced by the
+          // permanent password set below, so the emailed one would never work.
+          MessageAction: 'SUPPRESS',
         }),
       );
 
