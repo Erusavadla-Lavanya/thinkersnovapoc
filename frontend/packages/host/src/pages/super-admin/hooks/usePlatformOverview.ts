@@ -24,10 +24,15 @@ export function usePlatformOverview() {
   const [data, setData] = useState<PlatformOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  // Result of GET /health (database reachable), shown in the hero.
+  const [online, setOnline] = useState<boolean | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
+    apiRequest('/health')
+      .then((h: any) => setOnline(h?.status === 'ok'))
+      .catch(() => setOnline(false));
     try {
       setData(await apiRequest('/auth/platform/overview'));
     } catch (err: any) {
@@ -41,5 +46,5 @@ export function usePlatformOverview() {
     load();
   }, [load]);
 
-  return { data, loading, error, reload: load };
+  return { data, loading, error, online, reload: load };
 }

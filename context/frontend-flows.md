@@ -12,7 +12,7 @@
 
 ## Super admin (sidebar: Dashboard, Tenants, Global Modules; System Settings & Logs hidden)
 
-- `/admin/dashboard` → `pages/super-admin/PlatformOverview.tsx`: platform totals, pending self-registrations (links to Tenants), module usage and plans (bar lists), companies added per month (column chart with table view), latest companies and sign-ups. Data from `GET /auth/platform/overview`. Plans for companies created by a super admin are estimated from active modules (the plan is not stored).
+- `/admin/dashboard` → `pages/super-admin/PlatformOverview.tsx` (same layout as the employee dashboard design): hero with platform status (`GET /health`) and Register Tenant; KPI cards (companies, employees, users, pending approvals → Tenants); Quick Actions (Register Tenant opens the form via `location.state.openRegister`); companies added per month (column chart with table view); Subscriptions (module usage and plans as labelled mini bars, colours from `OverviewWidgets.SERIES_COLORS`); Latest Companies list; Recent Sign-ups cards. Data from `GET /auth/platform/overview`. Plans for companies created by a super admin are estimated from active modules (the plan is not stored).
 - `/admin/tenants` → `SuperAdmin.tsx`:
 
 - Tenants table with activate/suspend; register a tenant; per-tenant module approval toggles; stats cards.

@@ -31,7 +31,8 @@ export default function SuperAdmin() {
   const [adminEmail, setAdminEmail] = useState('');
   const [password, setPassword] = useState('');
   const [plan, setPlan] = useState('premium');
-  const [showAddForm, setShowAddForm] = useState(false);
+  // The dashboard's "Register Tenant" action opens this page with the form already open.
+  const [showAddForm, setShowAddForm] = useState(() => Boolean((location.state as any)?.openRegister));
   const [creatingTenant, setCreatingTenant] = useState(false);
   const [tempCredentials, setTempCredentials] = useState<{ email: string; pass: string } | null>(null);
 
