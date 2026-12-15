@@ -1,0 +1,191 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Company {
+  id                String         @id @default(uuid())
+  name              String
+  domain            String         @unique
+  isActive          Boolean        @default(true)
+  status            String         @default("active") // "pending" | "active"
+  email             String?
+  subscribedModules String         @default("attendance,payroll,leave") // comma-separated list of enabled modules
+  themeSettings     String         @default("{\"primary\":\"#3b82f6\",\"secondary\":\"#1e3a8a\",\"fontFamily\":\"Inter, sans-serif\",\"logoUrl\":\"\"}") // JSON string
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  employees         Employee[]
+  auths             Auth[]
+  tenantModules     TenantModule[]
+}
+
+model Auth {
+  id          String    @id @default(uuid())
+  email       String    @unique
+  cognitoSub  String?   @unique // AWS Cognito subject ("sub" claim); passwords are managed by Cognito, never stored here
+  role        String    @default("employee") // "super_admin" | "tenant_admin" | "employee"
+  tenantId    String? // null for Super Admin
+  company     Company?  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  lastLoginAt DateTime? // optional timestamp of last successful login
+}
+
+model Employee {
+  id                String   @id @default(uuid())
+  employeeCode      String   @unique
+  firstName         String
+  lastName          String
+  email             String   @unique
+  department        String?
+  designation       String?
+  monthlySalary     Float? // gross monthly pay; payroll drafts are skipped when unset
+  monthlyDeductions Float    @default(0)
+  joinedAt          DateTime @default(now())
+  tenantId          String
+  company           Company  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model Payroll {
+  id          String   @id @default(uuid())
+  employeeId  String
+  period      DateTime
+  grossAmount Float
+  deductions  Float    @default(0)
+  netAmount   Float
+  status      String   @default("draft") // "draft" | "processed" | "paid"
+  tenantId    String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Attendance {
+  id         String    @id @default(uuid())
+  employeeId String
+  checkIn    DateTime
+  checkOut   DateTime?
+  status     String    @default("present") // "present" | "absent" | "late"
+  notes      String?
+  tenantId   String
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+}
+
+model Leave {
+  id         String   @id @default(uuid())
+  employeeId String
+  startDate  DateTime
+  endDate    DateTime
+  status     String   @default("pending") // "pending" | "approved" | "rejected"
+  type       String   @default("annual") // "annual" | "sick" | "casual"
+  tenantId   String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model SystemLog {
+  id        String   @id @default(uuid())
+  action    String
+  details   String
+  userId    String?
+  tenantId  String? // Scoped audit logging
+  createdAt DateTime @default(now())
+}
+
+model EmailTemplate {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  subject   String
+  body      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Module {
+  id              String           @id @default(uuid())
+  name            String           @unique // e.g. "payroll"
+  remoteUrl       String // e.g. "http://localhost:3003/remoteEntry.js"
+  bundleName      String // e.g. "payroll"
+  exposedModule   String // e.g. "./App"
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  tenantModules   TenantModule[]
+  rolePermissions RolePermission[]
+}
+
+model TenantModule {
+  id        String   @id @default(uuid())
+  tenantId  String
+  company   Company  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  moduleId  String
+  module    Module   @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  status    String   @default("active") // "active" | "pending"
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([tenantId, moduleId])
+}
+
+model RolePermission {
+  id         String   @id @default(uuid())
+  role       String // "super_admin" | "tenant_admin" | "employee"
+  permission String // "read" | "write" | "admin"
+  moduleId   String
+  module     Module   @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([role, permission, moduleId])
+}
+
+model KnowledgeDocument {
+  id           String          @id @default(uuid())
+  tenantId     String? // null = platform-wide document
+  title        String
+  category     String
+  content      String
+  version      Int             @default(1)
+  status       String          @default("pending") // pending | processing | indexed | failed | archived
+  allowedRoles String[]
+  uploadedBy   String
+  errorMessage String?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  chunks       DocumentChunk[]
+
+  @@index([tenantId])
+}
+
+model DocumentChunk {
+  id           String            @id
+  documentId   String
+  document     KnowledgeDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  tenantId     String?
+  category     String
+  version      Int
+  allowedRoles String[]
+  chunkIndex   Int
+  content      String
+  embedding    Float[]
+
+  @@index([tenantId])
+  @@index([documentId])
+}
+
+model AidlcWorkflow {
+  id          String    @id @default(uuid())
+  title       String
+  requirement String
+  requestedBy String
+  status      String
+  steps       Json
+  approvedBy  String?
+  approvedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}

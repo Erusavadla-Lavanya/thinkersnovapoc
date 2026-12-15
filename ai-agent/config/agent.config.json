@@ -1,0 +1,29 @@
+{
+  "maxFixAttempts": 3,
+  "contextBudgetChars": 60000,
+  "commandTimeoutMs": 600000,
+  "branchPrefix": "agent/",
+  "deny": {
+    "dirs": ["controlhub", "node_modules", "dist", ".git", ".terraform", "coverage"],
+    "fileNames": ["package-lock.json", "yarn.lock", "pnpm-lock.yaml", "tsconfig.build.tsbuildinfo"],
+    "extensions": [".pdf", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".svg", ".zip", ".tfstate", ".pem", ".key", ".map"]
+  },
+  "writeScopes": {
+    "backend": ["backend/src/"],
+    "frontend": ["frontend/packages/host/src/", "frontend/packages/auth/src/", "frontend/packages/employees/src/", "frontend/packages/payroll/src/", "frontend/packages/attendance/src/"],
+    "database": ["backend/prisma/schema.prisma", "backend/src/prisma/prisma.service.ts"],
+    "coordinator": ["context/", "ai-agent/memory/"]
+  },
+  "commands": {
+    "backend:typecheck": { "cwd": "backend", "cmd": "npx", "args": ["tsc", "--noEmit"], "area": "backend" },
+    "backend:test": { "cwd": "backend", "cmd": "npm", "args": ["test", "--", "--silent"], "area": "backend" },
+    "backend:build": { "cwd": "backend", "cmd": "npx", "args": ["nest", "build"], "area": "backend" },
+    "backend:install": { "cwd": "backend", "cmd": "npm", "args": ["install"], "area": "backend" },
+    "prisma:validate": { "cwd": "backend", "cmd": "npx", "args": ["prisma", "validate"], "area": "database" },
+    "prisma:format": { "cwd": "backend", "cmd": "npx", "args": ["prisma", "format"], "area": "database" },
+    "prisma:create-migration": { "cwd": "backend", "cmd": "npx", "args": ["prisma", "migrate", "dev", "--create-only", "--name", "{name}"], "area": "database" },
+    "frontend:typecheck": { "cwd": "frontend", "cmd": "npm", "args": ["run", "typecheck"], "area": "frontend" },
+    "frontend:build": { "cwd": "frontend", "cmd": "npm", "args": ["run", "build"], "area": "frontend" },
+    "frontend:install": { "cwd": "frontend", "cmd": "npm", "args": ["install"], "area": "frontend" }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "name": "hrms-global-agent",
+  "version": "0.1.0",
+  "private": true,
+  "description": "GLOBAL AGENT: AI development assistant for the enterprise-main HRMS (developer tool, not part of the HRMS app)",
+  "main": "dist/src/cli.js",
+  "bin": { "global-agent": "dist/src/cli.js" },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "tsc -p tsconfig.json && node --test \"dist/tests/**/*.test.js\"",
+    "agent": "node dist/src/cli.js"
+  },
+  "engines": { "node": ">=20" },
+  "devDependencies": {
+    "@types/node": "^22.9.0",
+    "typescript": "~5.9.3"
+  }
+}

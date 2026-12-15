@@ -1,0 +1,35 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+backend/src/generated/prisma/
+
+# Secrets: never commit real environment files (the *.env.example templates are committed)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+
+# Terraform state and local variable files (contain infrastructure secrets)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+crash.log
+
+# Logs and OS / editor files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# GLOBAL AGENT local state
+ai-agent/memory/
+ai-agent/reports-tmp/

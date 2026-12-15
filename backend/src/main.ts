@@ -1,0 +1,47 @@
+import { ValidationPipe } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import { AppModule } from './app.module';
+import { PrismaService } from './prisma/prisma.service';
+import cookieParser from 'cookie-parser';
+
+async function bootstrap() {
+  const app = await NestFactory.create(AppModule);
+  app.setGlobalPrefix('api');
+  app.use(cookieParser());
+  const allowedOrigins = new Set<string>();
+  if (process.env.NODE_ENV !== 'production') {
+    for (const port of [3000, 3001, 3002, 3003, 3004]) {
+      allowedOrigins.add(`http://localhost:${port}`);
+    }
+  }
+  // FRONTEND_URL and CORS_ORIGINS (comma-separated) list extra trusted origins.
+  for (const origin of [process.env.FRONTEND_URL, ...(process.env.CORS_ORIGINS || '').split(',')]) {
+    const trimmed = origin?.trim().replace(/\/$/, '');
+    if (trimmed) allowedOrigins.add(trimmed);
+  }
+
+  app.enableCors({
+    origin: (origin, callback) => {
+      // Untrusted origins get no CORS headers, so browsers block cross-origin reads.
+      // Same-origin requests (production serves the app and /api from one CloudFront domain)
+      // do not need CORS headers and keep working.
+      callback(null, !origin || allowedOrigins.has(origin));
+    },
+    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
+    credentials: true,
+  });
+  app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+
+  // Database connection verification test on startup
+  const prisma = app.get(PrismaService);
+  try {
+    await prisma.$connect();
+    console.log('✅ Database connection test successful!');
+  } catch (err: any) {
+    console.error('❌ Database connection test failed on startup:', err.message || err);
+  }
+
+  await app.listen(process.env.PORT ?? 4000);
+}
+
+bootstrap();
