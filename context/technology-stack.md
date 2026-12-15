@@ -49,7 +49,7 @@ Versions are the ranges declared in `package.json`.
 | Backend image | Docker, `node:20-slim`, AWS Lambda Web Adapter 0.8.4 |
 | Hosting | AWS Lambda + API Gateway (HTTP API) for backend; S3 + CloudFront for frontend; ECR for images |
 | IaC | Terraform, default region `ap-south-1` |
-| CI/CD | GitHub Actions file `deploy.yml` (two identical copies; see deployment.md) |
+| CI/CD | GitHub Actions `.github/workflows/deploy.yml` (3 jobs, Node 24 actions; see deployment.md) |
 
 ## Local tooling observed
 

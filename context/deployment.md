@@ -17,9 +17,27 @@ No Terraform state files are in the repository. CI passes S3 backend config (`hr
 
 ## CI (`.github/workflows/deploy.yml`)
 
-On push to `main`: checkout, Node 20 (npm cache keyed on both lock files), Terraform 1.9.2, AWS credentials, verify secrets (`DATABASE_URL`, `COGNITO_CLIENT_ID`, `COGNITO_DOMAIN`, `COGNITO_USER_POOL_ID`; fails if any is missing), Terraform ECR init, build and push image, `terraform apply`, Prisma migrations (only with `RUN_SEED=true` for the seed), build frontend modules, upload to S3, update Lambda, invalidate CloudFront.
+On push to `main` (or a manual run), three jobs. `concurrency` makes sure only one deploy runs at a time.
 
-`npm ci` runs inside `backend/` (migrations) and `frontend/` (build). The workflow has not been run on GitHub: **NOT VERIFIED**.
+1. **build-frontend** (no AWS access, runs in parallel with job 2): Node 22, `npm ci`, the 4 remotes built in parallel, then the host; `dist` folders uploaded as an artifact.
+2. **deploy-backend**: checks the required secrets (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `DATABASE_URL`, `COGNITO_CLIENT_ID`, `COGNITO_DOMAIN`, `COGNITO_USER_POOL_ID`) and names any that are missing. Then:
+   - AWS credentials, Terraform 1.9.2 from the CLI zip, one `terraform init` (S3 state bucket), and the ECR repository first
+   - Image build with `docker buildx`, using a layer cache stored in ECR (`hrms-backend-api:buildcache`)
+   - `terraform apply` (variables via `TF_VAR_*`)
+   - `prisma migrate deploy`, run inside the new image (no second `npm ci`)
+   - Seed only with `RUN_SEED=true`
+   - Lambda code and environment update
+3. **deploy-frontend**: downloads the artifact, runs the S3 syncs in parallel, invalidates CloudFront.
+
+All actions run on Node 24: `checkout@v5`, `setup-node@v5`, `configure-aws-credentials@v6`, `upload-artifact`/`download-artifact@v6`. Terraform and the ECR login use the CLI.
+
+Expected time is about 3–4 minutes on a warm cache, mostly job 2. The first run is slower (cold Docker cache, and creating CloudFront can take 5+ minutes).
+
+`.dockerignore` limits the build context to `backend/` and keeps `.env` files out of image and cache layers.
+
+"Could not load credentials from any providers" means the `AWS_*` secrets are missing or empty. They must be **repository** secrets (Settings → Secrets and variables → Actions).
+
+The workflow has not been run on GitHub since this change: **NOT VERIFIED**. The Docker build was not run locally either (Docker is not installed).
 
 ## Manual local run
 

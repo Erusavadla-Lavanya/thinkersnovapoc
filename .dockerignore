@@ -1,0 +1,16 @@
+# Build context for deploy/Dockerfile.backend: only backend/ is needed.
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+!**/.env.example
+.git
+.github
+frontend
+ai-agent
+context
+docs
+sample-documents
+deploy/terraform
+backend/coverage
+backend/uploads
