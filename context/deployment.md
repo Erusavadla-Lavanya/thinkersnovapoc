@@ -22,7 +22,7 @@ On push to `main` (or a manual run), three jobs. `concurrency` makes sure only o
 1. **build-frontend** (no AWS access, runs in parallel with job 2): Node 22, `npm ci`, the 4 remotes built in parallel, then the host; `dist` folders uploaded as an artifact.
 2. **deploy-backend**: checks the required secrets (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `DATABASE_URL`, `COGNITO_CLIENT_ID`, `COGNITO_DOMAIN`, `COGNITO_USER_POOL_ID`) and names any that are missing. Then:
    - AWS credentials, Terraform 1.9.2 from the CLI zip, one `terraform init` (S3 state bucket), and the ECR repository first
-   - Image build with `docker buildx`, using a layer cache stored in ECR (`hrms-backend-api:buildcache`)
+   - Image build with `docker buildx`, using a layer cache stored in ECR (`hrms-backend-api:buildcache`). Provenance and SBOM are off and the pushed manifest type is checked, because Lambda rejects image indexes ("media type ... is not supported")
    - `terraform apply` (variables via `TF_VAR_*`)
    - `prisma migrate deploy`, run inside the new image (no second `npm ci`)
    - Seed only with `RUN_SEED=true`

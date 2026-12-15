@@ -167,16 +167,25 @@ jobs:
           echo "REGISTRY=$REGISTRY" >> "$GITHUB_ENV"
           aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "$REGISTRY"
           docker buildx create --use --driver docker-container >/dev/null
-          # --provenance=false: Lambda needs a plain single-platform image manifest.
+          # Lambda accepts only a plain single-platform image. Provenance/SBOM attestations turn the tag
+          # into an image index, which fails with "image manifest ... media type ... is not supported".
           docker buildx build \
             --platform linux/amd64 \
             --provenance=false \
+            --sbom=false \
             -f deploy/Dockerfile.backend \
             -t "$REGISTRY/$ECR_REPOSITORY:latest" \
             --cache-from "type=registry,ref=$REGISTRY/$ECR_REPOSITORY:buildcache" \
             --cache-to "type=registry,ref=$REGISTRY/$ECR_REPOSITORY:buildcache,mode=max,image-manifest=true,oci-mediatypes=true" \
-            --push \
+            --output type=image,push=true,oci-mediatypes=false \
             .
+
+          MEDIA_TYPE=$(docker buildx imagetools inspect --raw "$REGISTRY/$ECR_REPOSITORY:latest" | jq -r .mediaType)
+          echo "Pushed image media type: $MEDIA_TYPE"
+          if [ "$MEDIA_TYPE" != "application/vnd.docker.distribution.manifest.v2+json" ]; then
+            echo "::error::Image format $MEDIA_TYPE is not the plain Docker manifest that Lambda needs."
+            exit 1
+          fi
 
       - name: Terraform apply full stack
         id: tf
