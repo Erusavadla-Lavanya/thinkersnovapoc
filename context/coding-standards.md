@@ -1,6 +1,6 @@
 # Coding standards (observed)
 
-> Last verified: 2026-12-14
+> Last verified: 2026-12-15
 > Sources: backend/src/employees/employees.controller.ts, backend/src/employees/employees.service.ts, backend/src/employees/dto/create-employee.dto.ts, backend/src/payroll/payroll.service.ts, frontend/packages/host/src/pages/tenant-admin/hooks/useEmployeesAdmin.ts, frontend/packages/host/src/components/ui/index.tsx, backend/tsconfig.json, frontend/tsconfig.base.json
 
 ## Backend
@@ -24,6 +24,12 @@
 - Reuse `components/ui` (`StatCard`, `Panel`, `PageHeader`, `StatusPill`, `Banner`, `tableCls`) and `lucide-react` icons.
 - New protected pages go through `ProtectedRoute` in `App.tsx` and an entry in `AppSidebar.tsx`.
 - Type check must pass: `npm run typecheck`.
+
+## File size and structure
+
+- Pages aim for **≤ 250 lines**, components and hooks for **≤ 200 lines**, services for **≤ 400 lines**. Over the limit: split it (logic into hooks or services, sections into components). Existing exceptions and the plan: `docs/frontend-refactor-plan.md`.
+- One responsibility per file. Back-end code goes in `backend/src/<feature>/`; front-end code goes in `components/layout`, `components/ui`, `pages/<area>/` or `pages/<area>/hooks/`.
+- Do not move or rename folders during a feature: structure changes are separate, planned commits (the structure map is in the root `README.md`).
 
 ## General
 

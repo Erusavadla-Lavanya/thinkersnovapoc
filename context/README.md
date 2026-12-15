@@ -1,10 +1,11 @@
 # Project context: entry point
 
-> Last verified: 2026-12-14
+> Last verified: 2026-12-15
 > Sources: backend/src/app.module.ts, frontend/package.json, deploy/Dockerfile.backend
 
 This folder is the single source of project knowledge for GLOBAL AGENT (`ai-agent/`) and for developers.
-Every file was built from the source code in `backend/`, `frontend/` and `deploy/`. `controlhub/` is out of scope and was not read.
+Every file was built from the source code in `backend/`, `frontend/` and `deploy/`.
+Human-facing product, process, design and verification docs live in `docs/` (index: `docs/README.md`); the setup guide and structure map are in the root `README.md`.
 
 ## Conventions
 

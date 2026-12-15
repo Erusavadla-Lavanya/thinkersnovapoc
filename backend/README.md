@@ -1,20 +1,28 @@
 # HRMS Backend API
 
-NestJS + Prisma backend for the HRMS micro-frontends.
+NestJS 10 + Prisma 7 (PostgreSQL) API for the HRMS. Runs on port `4000` under the `/api` prefix.
 
 ## Setup
 
-1. Copy `.env.example` to `.env` and update `DATABASE_URL` for PostgreSQL.
-2. Run `npm install`.
-3. Run `npm run prisma:generate`.
-4. Run `npm run prisma:migrate -- --name init`.
-5. Run `npm run start:dev`.
+```bash
+cp .env.example .env        # DATABASE_URL, Cognito IDs; optional AI_* and SMTP_* settings
+npm install
+npx prisma migrate deploy   # apply committed migrations
+npx prisma generate
+npx prisma db seed          # modules, permissions, email templates, optional super admin
+npm run start:dev           # GET http://localhost:4000/api/health -> {"status":"ok"}
+```
 
-The API runs on port `4000` by default and allows browser requests from the frontend development servers on ports `3000` through `3004`.
+## Checks
 
-## Resources
+`npm test` · `npm run lint` · `npx tsc --noEmit` · `npm run build`
 
-- `GET|POST /auth`, `GET|PATCH|DELETE /auth/:id`
-- `GET|POST /employees`, `GET|PATCH|DELETE /employees/:id`
-- `GET|POST /payroll`, `GET|PATCH|DELETE /payroll/:id`
-- `GET|POST /attendance`, `GET|PATCH|DELETE /attendance/:id`
+## Layout
+
+One folder per feature in `src/` (controller, service, DTOs, module): `auth`, `employees`, `attendance`, `leave`, `payroll`, `companies`, `rag`, `ai`, `aidlc`, `mail`, `health`, `prisma`.
+
+## More
+
+- Project overview, structure map and full setup: [../README.md](../README.md)
+- API reference with every route, role and rate limit: [../context/api-reference.md](../context/api-reference.md)
+- Settings (names only): [../context/environment-configuration.md](../context/environment-configuration.md)
