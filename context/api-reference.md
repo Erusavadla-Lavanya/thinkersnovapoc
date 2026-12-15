@@ -67,7 +67,7 @@ All paths are under `/api`.
 
 | Method | Path | Roles | Body | Frontend caller |
 |---|---|---|---|---|
-| POST | /attendance | all three | `CreateAttendanceDto { employeeId(UUID), checkIn(date), checkOut?, status: present\|absent\|leave\|remote, notes? }` (employee: own id forced) | useAttendanceAdmin.ts, EmployeeDashboard.tsx |
+| POST | /attendance | all three | `CreateAttendanceDto { employeeId?(UUID), checkIn(date), checkOut?, status: present\|absent\|leave\|remote, notes? }` (employee: omitted, own id from login; admin: required, must be in tenant) | useAttendanceAdmin.ts, EmployeeDashboard.tsx |
 | GET | /attendance | all three (employee: own only) | – | useAttendanceAdmin.ts, EmployeeDashboard.tsx, attendance/src/App.tsx |
 | GET | /attendance/:id | all three | – | **not called** |
 | PATCH | /attendance/:id | all three (employee: own only) | `UpdateAttendanceDto` | useAttendanceAdmin.ts |

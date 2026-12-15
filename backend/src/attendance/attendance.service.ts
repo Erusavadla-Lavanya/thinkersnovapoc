@@ -19,6 +19,9 @@ export class AttendanceService {
       employeeId = employee.id;
     } else {
       // Tenant-scoped lookup: the employee must belong to the caller's company.
+      if (!employeeId) {
+        throw new BadRequestException('A valid employeeId from your organization is required');
+      }
       const employee = await this.prisma.employee.findUnique({ where: { id: employeeId } });
       if (!employee) {
         throw new BadRequestException('A valid employeeId from your organization is required');
@@ -27,7 +30,7 @@ export class AttendanceService {
 
     return this.prisma.attendance.create({
       data: {
-        employeeId,
+        employeeId: employeeId as string,
         checkIn: new Date(data.checkIn),
         checkOut: data.checkOut ? new Date(data.checkOut) : null,
         status: data.status || 'present',
