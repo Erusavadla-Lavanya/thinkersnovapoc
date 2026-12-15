@@ -4,12 +4,6 @@ variable "aws_region" {
   default     = "ap-south-1"
 }
 
-variable "database_url" {
-  type        = string
-  description = "PostgreSQL connection string (DATABASE_URL). Pass via TF_VAR_database_url or -var from CI secrets. Never commit a real value."
-  sensitive   = true
-}
-
 variable "cognito_domain" {
   type        = string
   description = "Cognito Domain URL"

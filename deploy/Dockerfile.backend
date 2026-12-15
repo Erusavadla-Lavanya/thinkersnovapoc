@@ -41,6 +41,11 @@ COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/prisma.config.ts ./prisma.config.ts
 COPY --from=builder /app/package.json ./package.json
 
+# Amazon RDS certificate authority, so TLS connections to the database are verified.
+# chmod: Lambda runs the container as a non-root user.
+ADD --chmod=644 https://truststore.pki.rds.amazonaws.com/ap-south-1/ap-south-1-bundle.pem /app/rds-ca.pem
+ENV NODE_EXTRA_CA_CERTS=/app/rds-ca.pem
+
 ENV PORT=4000
 ENV NODE_ENV=production
 

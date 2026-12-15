@@ -128,7 +128,7 @@ resource "aws_lambda_function" "backend" {
 
   environment {
     variables = {
-      DATABASE_URL         = var.database_url
+      DATABASE_URL         = local.database_url
       COGNITO_CLIENT_ID    = var.cognito_client_id
       COGNITO_DOMAIN       = var.cognito_domain
       COGNITO_USER_POOL_ID = var.cognito_user_pool_id

@@ -85,13 +85,13 @@ jobs:
   deploy-backend:
     name: Deploy Backend & Infrastructure
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Creating the RDS database on the first run takes AWS about 5-10 minutes.
+    timeout-minutes: 40
     outputs:
       s3_bucket: ${{ steps.tf.outputs.s3_bucket }}
       cf_distribution_id: ${{ steps.tf.outputs.cf_distribution_id }}
       cf_domain: ${{ steps.tf.outputs.cf_domain }}
     env:
-      TF_VAR_database_url: ${{ secrets.DATABASE_URL }}
       TF_VAR_cognito_client_id: ${{ secrets.COGNITO_CLIENT_ID }}
       TF_VAR_cognito_domain: ${{ secrets.COGNITO_DOMAIN }}
       TF_VAR_cognito_user_pool_id: ${{ secrets.COGNITO_USER_POOL_ID }}
@@ -106,24 +106,22 @@ jobs:
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
           COGNITO_CLIENT_ID: ${{ secrets.COGNITO_CLIENT_ID }}
           COGNITO_DOMAIN: ${{ secrets.COGNITO_DOMAIN }}
           COGNITO_USER_POOL_ID: ${{ secrets.COGNITO_USER_POOL_ID }}
+          SEED_SUPER_ADMIN_EMAIL: ${{ secrets.SEED_SUPER_ADMIN_EMAIL }}
+          SEED_SUPER_ADMIN_PASSWORD: ${{ secrets.SEED_SUPER_ADMIN_PASSWORD }}
         run: |
           missing=0
-          for name in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY DATABASE_URL COGNITO_CLIENT_ID COGNITO_DOMAIN COGNITO_USER_POOL_ID; do
+          for name in AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY COGNITO_CLIENT_ID COGNITO_DOMAIN COGNITO_USER_POOL_ID; do
             if [ -z "${!name}" ]; then
               echo "::error::$name secret is not set. Add it in repository Settings > Secrets and variables > Actions (Repository secrets, not Environment secrets)."
               missing=1
             fi
           done
-          # GitHub and Lambda cannot reach a database on a developer's PC. The value is never printed.
-          case "$DATABASE_URL" in
-            *@localhost*|*@127.0.0.1*|*@host.docker.internal*)
-              echo "::error::DATABASE_URL points to localhost. Set the secret to a hosted PostgreSQL database that is reachable from the internet."
-              missing=1 ;;
-          esac
+          if [ "$RUN_SEED" = "true" ] && { [ -z "$SEED_SUPER_ADMIN_EMAIL" ] || [ -z "$SEED_SUPER_ADMIN_PASSWORD" ]; }; then
+            echo "::warning::SEED_SUPER_ADMIN_EMAIL or SEED_SUPER_ADMIN_PASSWORD is not set: no super admin login will be created."
+          fi
           [ "$missing" -eq 0 ] || exit 1
 
       - name: Configure AWS credentials
@@ -202,12 +200,14 @@ jobs:
           echo "cf_distribution_id=$(terraform output -raw cloudfront_distribution_id)" >> "$GITHUB_OUTPUT"
           echo "cf_domain=$(terraform output -raw cloudfront_domain_name)" >> "$GITHUB_OUTPUT"
           echo "LAMBDA_NAME=$(terraform output -raw lambda_function_name)" >> "$GITHUB_ENV"
+          # Terraform creates the RDS database, so the connection string comes from its state.
+          DATABASE_URL=$(terraform output -raw database_url)
+          echo "::add-mask::$DATABASE_URL"
+          echo "DATABASE_URL=$DATABASE_URL" >> "$GITHUB_ENV"
 
       # Migrations run from the image just built (it already has node_modules and the Prisma CLI),
       # so the job does not install the backend dependencies a second time.
       - name: Run Prisma database migrations
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
           docker run --rm -e DATABASE_URL "$REGISTRY/$ECR_REPOSITORY:latest" npx prisma migrate deploy
 
@@ -216,41 +216,24 @@ jobs:
       - name: Seed database (only when RUN_SEED=true)
         if: ${{ env.RUN_SEED == 'true' }}
         env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          NODE_EXTRA_CA_CERTS: /tmp/rds-ca.pem
           COGNITO_USER_POOL_ID: ${{ secrets.COGNITO_USER_POOL_ID }}
           COGNITO_REGION: ${{ env.AWS_REGION }}
           SEED_SUPER_ADMIN_EMAIL: ${{ secrets.SEED_SUPER_ADMIN_EMAIL }}
           SEED_SUPER_ADMIN_PASSWORD: ${{ secrets.SEED_SUPER_ADMIN_PASSWORD }}
         working-directory: backend
         run: |
+          curl -fsSL -o /tmp/rds-ca.pem "https://truststore.pki.rds.amazonaws.com/$AWS_REGION/$AWS_REGION-bundle.pem"
           npm ci --no-audit --no-fund
           npx prisma generate
           npx prisma db seed
 
-      - name: Update Lambda code and configuration
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          COGNITO_CLIENT_ID: ${{ secrets.COGNITO_CLIENT_ID }}
-          COGNITO_DOMAIN: ${{ secrets.COGNITO_DOMAIN }}
-          COGNITO_USER_POOL_ID: ${{ secrets.COGNITO_USER_POOL_ID }}
+      # Terraform owns the Lambda environment variables; only the code is updated here.
+      - name: Update Lambda code
         run: |
           aws lambda update-function-code \
             --function-name "$LAMBDA_NAME" \
             --image-uri "$REGISTRY/$ECR_REPOSITORY:latest" >/dev/null
-          aws lambda wait function-updated --function-name "$LAMBDA_NAME"
-
-          # JSON (not the CLI shorthand) so commas and other special characters in values are safe.
-          ENVIRONMENT=$(jq -nc '{Variables: {
-            DATABASE_URL: env.DATABASE_URL,
-            COGNITO_CLIENT_ID: env.COGNITO_CLIENT_ID,
-            COGNITO_DOMAIN: env.COGNITO_DOMAIN,
-            COGNITO_USER_POOL_ID: env.COGNITO_USER_POOL_ID,
-            COGNITO_REGION: env.AWS_REGION,
-            REDIS_URL: "disabled", PORT: "4000", NODE_ENV: "production", TRUST_PROXY: "2"
-          }}')
-          aws lambda update-function-configuration \
-            --function-name "$LAMBDA_NAME" \
-            --environment "$ENVIRONMENT" >/dev/null
           aws lambda wait function-updated --function-name "$LAMBDA_NAME"
 
   # ---------------------------------------------------------------------------------------------

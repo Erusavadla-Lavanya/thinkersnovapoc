@@ -1,6 +1,5 @@
 # Copy to terraform.tfvars (git-ignored) for a manual `terraform apply`.
 # The GitHub workflow passes these with -var from repository secrets instead.
-database_url         = "postgresql://USER:PASSWORD@HOST:5432/enterprise?schema=public"
 cognito_domain       = "https://YOUR_DOMAIN.auth.ap-south-1.amazoncognito.com"
 cognito_region       = "ap-south-1"
 cognito_user_pool_id = "ap-south-1_XXXXXXXXX"

@@ -23,3 +23,8 @@ Backend: `npx tsc --noEmit`, `npm test`, `npx nest build`, `npx prisma validate`
 - AIDLC stays hidden (`/aidlc` route and sidebar entry commented out): the owner said it is not relevant to this project.
 - The GLOBAL AGENT reviewer accepts `@Roles`/`@Public` on the controller class as covering every handler.
 - The GLOBAL AGENT uses local Ollama (`ai-agent/.env`, git-ignored, no secrets).
+
+## 2026-12-15: Production database on RDS, created by Terraform
+
+- The owner chose Amazon RDS. Terraform creates it, so no `DATABASE_URL` secret is needed.
+- It is publicly reachable (TLS and generated password) because a Lambda in a VPC would need a paid NAT gateway to reach Cognito. Accepted for the demo stage; revisit before real customer data.
