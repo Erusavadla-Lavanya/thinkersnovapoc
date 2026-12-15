@@ -61,6 +61,26 @@ describe('MailService', () => {
     await expect(mail.sendTemplate('tenant_invitation', 'a@b.com', {})).resolves.toBe(false);
   });
 
+  it('notify does not wait for the mail server locally, but does on Lambda', async () => {
+    const mail = new MailService(prisma);
+    let finish!: (v: boolean) => void;
+    jest.spyOn(mail, 'sendTemplate').mockReturnValue(new Promise<boolean>((r) => (finish = r)));
+    await expect(mail.notify('employee_welcome', 'a@b.com', {})).resolves.toBeUndefined();
+
+    process.env.AWS_LAMBDA_FUNCTION_NAME = 'fn';
+    try {
+      let done = false;
+      const p = mail.notify('employee_welcome', 'a@b.com', {}).then(() => (done = true));
+      await Promise.resolve();
+      expect(done).toBe(false);
+      finish(true);
+      await p;
+      expect(done).toBe(true);
+    } finally {
+      delete process.env.AWS_LAMBDA_FUNCTION_NAME;
+    }
+  });
+
   it('escapes HTML in values', () => {
     expect(render('{{a}}-{{ b }}-{{missing}}', { a: '1', b: '2' })).toBe('1-2-');
     expect(toHtml('<b>x</b>', 'T')).toContain('&lt;b&gt;x&lt;/b&gt;');
@@ -86,22 +106,22 @@ describe('LeaveService emails', () => {
 
   it('emails the employee when leave is approved', async () => {
     const prisma: any = makePrisma();
-    const mail: any = { sendTemplate: jest.fn().mockResolvedValue(true) };
+    const mail: any = { notify: jest.fn().mockResolvedValue(undefined) };
     await new LeaveService(prisma, mail).updateStatus('l1', 'approved');
-    expect(mail.sendTemplate).toHaveBeenCalledWith('leave_status_update', 'ravi@wipro.com', expect.objectContaining({
+    expect(mail.notify).toHaveBeenCalledWith('leave_status_update', 'ravi@wipro.com', expect.objectContaining({
       name: 'Ravi K', companyName: 'Wipro', status: 'approved', startDate: '20 Dec 2026', endDate: '22 Dec 2026',
     }));
   });
 
   it('emails the company admins when an employee applies', async () => {
     const prisma: any = makePrisma();
-    const mail: any = { sendTemplate: jest.fn().mockResolvedValue(true) };
+    const mail: any = { notify: jest.fn().mockResolvedValue(undefined) };
     await new LeaveService(prisma, mail).create(
       { startDate: '2026-12-20', endDate: '2026-12-22', type: 'sick' },
       { role: 'employee', email: 'ravi@wipro.com' },
     );
     expect(prisma.auth.findMany).toHaveBeenCalledWith({ where: { role: 'tenant_admin' } });
-    expect(mail.sendTemplate).toHaveBeenCalledWith('leave_request_submitted', ['admin@wipro.com'], expect.objectContaining({
+    expect(mail.notify).toHaveBeenCalledWith('leave_request_submitted', ['admin@wipro.com'], expect.objectContaining({
       name: 'Ravi K', companyName: 'Wipro', type: 'sick',
     }));
   });

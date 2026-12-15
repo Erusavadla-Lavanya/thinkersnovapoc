@@ -59,7 +59,7 @@ export class LeaveService {
         this.prisma.company.findUnique({ where: { id: employee.tenantId } }),
         this.prisma.auth.findMany({ where: { role: 'tenant_admin' } }),
       ]);
-      await this.mailService.sendTemplate('leave_request_submitted', admins.map((a: { email: string }) => a.email), {
+      await this.mailService.notify('leave_request_submitted', admins.map((a: { email: string }) => a.email), {
         name: `${employee.firstName} ${employee.lastName}`.trim(),
         companyName: company?.name || '',
         type: leave.type,
@@ -113,7 +113,7 @@ export class LeaveService {
       const employee = await this.prisma.employee.findUnique({ where: { id: leave.employeeId } });
       if (employee) {
         const company = await this.prisma.company.findUnique({ where: { id: leave.tenantId } });
-        await this.mailService.sendTemplate('leave_status_update', employee.email, {
+        await this.mailService.notify('leave_status_update', employee.email, {
           name: `${employee.firstName} ${employee.lastName}`.trim(),
           companyName: company?.name || '',
           type: leave.type,

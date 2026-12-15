@@ -1,7 +1,7 @@
 # Module: mail
 
 > Last verified: 2026-12-15
-> Sources: backend/src/mail/mail.service.ts, backend/src/mail/mail.module.ts, backend/src/mail/mail.service.spec.ts, backend/src/auth/tenants.service.ts, backend/src/employees/employees.service.ts, backend/src/leave/leave.service.ts
+> Sources: backend/src/mail/mail.service.ts, backend/src/mail/templates.ts, backend/prisma/seed.ts, backend/src/mail/mail.module.ts, backend/src/mail/mail.service.spec.ts, backend/src/auth/tenants.service.ts, backend/src/employees/employees.service.ts, backend/src/leave/leave.service.ts
 
 **Keywords:** email, mail, smtp, notification, invite, welcome, nodemailer, gmail, app password
 
@@ -21,10 +21,10 @@
 | `leave_request_submitted` | Employee applies for leave | Tenant admins of that company |
 | `leave_status_update` | Leave approved or rejected | Employee |
 
-Templates come from the `EmailTemplate` row with that name, else built-in defaults in `mail.service.ts`. The portal name (`<Company> HRMS`) and link are appended when a stored template lacks the link. HTML part is generated from the text with values escaped.
+Templates come from the `EmailTemplate` row with that name, else the defaults in `src/mail/templates.ts` (also used by the seed, which only creates missing rows). The portal name (`<Company> HRMS`) and link are appended when a stored template lacks the link. HTML part is generated from the text with values escaped.
 
 ## Rules
-`sendTemplate` never throws: failures are logged and never block the business action. Never log message bodies (they can contain temporary passwords).
+Services call `notify()`: it does not wait for the mail server locally (Gmail takes seconds) but awaits on Lambda (`AWS_LAMBDA_FUNCTION_NAME` set). `sendTemplate` never throws: failures are logged and never block the business action. The SMTP transport is pooled, and the sign-in is verified once at startup (`SMTP sign-in OK` / `failed`). Never log message bodies (they can contain temporary passwords).
 
 ## Tests
 `mail.service.spec.ts`: disabled mode, rendering with portal link, stored template footer, SMTP failure, leave emails.

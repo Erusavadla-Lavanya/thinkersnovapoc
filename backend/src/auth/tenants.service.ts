@@ -109,7 +109,7 @@ export class TenantsService {
     });
 
     // Welcome email with sign-in details and the portal link (skipped quietly if SMTP is not set up).
-    await this.mailService.sendTemplate('tenant_invitation', cleanAdminEmail, {
+    await this.mailService.notify('tenant_invitation', cleanAdminEmail, {
       companyName: company.name,
       email: cleanAdminEmail,
       password: tempPassword,
@@ -223,7 +223,7 @@ export class TenantsService {
       },
     });
 
-    await this.mailService.sendTemplate('tenant_registration_received', cleanAdminEmail, {
+    await this.mailService.notify('tenant_registration_received', cleanAdminEmail, {
       companyName: company.name,
       email: cleanAdminEmail,
     });
@@ -275,7 +275,7 @@ export class TenantsService {
     if (isActive && company.status === 'pending') {
       const admins = await this.prisma.auth.findMany({ where: { tenantId: id, role: 'tenant_admin' } });
       for (const admin of admins) {
-        await this.mailService.sendTemplate('tenant_approved', admin.email, {
+        await this.mailService.notify('tenant_approved', admin.email, {
           companyName: company.name,
           email: admin.email,
         });

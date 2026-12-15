@@ -6,6 +6,7 @@ import {
   AdminCreateUserCommand,
   AdminSetUserPasswordCommand,
 } from '@aws-sdk/client-cognito-identity-provider';
+import { DEFAULT_TEMPLATES } from '../src/mail/templates';
 
 /**
  * Seeds only the reference data the application needs to run:
@@ -51,18 +52,8 @@ const ROLE_PERMISSIONS: { role: string; permission: string; module: string }[] =
   { role: 'employee', permission: 'write', module: 'leave' },
 ];
 
-const EMAIL_TEMPLATES = [
-  {
-    name: 'tenant_invitation',
-    subject: 'Welcome to HRMS! Your tenant invitation details',
-    body: 'Hello,\n\nYour organization has been registered on HRMS.\nEmail: {{email}}\nTemporary Password: {{password}}\n\nPlease login and change your password immediately.',
-  },
-  {
-    name: 'leave_status_update',
-    subject: 'Leave Application Status Updated',
-    body: 'Hello {{name}},\n\nYour leave application from {{startDate}} to {{endDate}} has been {{status}}.\n\nBest regards,\nHR Team',
-  },
-];
+// Single source of truth for email text: src/mail/templates.ts
+const EMAIL_TEMPLATES = Object.entries(DEFAULT_TEMPLATES).map(([name, t]) => ({ name, ...t }));
 
 async function seedReferenceData() {
   const moduleIds: Record<string, string> = {};

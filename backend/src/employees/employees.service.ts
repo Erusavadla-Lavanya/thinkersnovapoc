@@ -64,7 +64,7 @@ export class EmployeesService {
 
     // Welcome email with the portal name, link and sign-in details (skipped quietly if SMTP is not set up).
     const company = await this.prisma.company.findUnique({ where: { id: employee.tenantId } });
-    await this.mailService.sendTemplate('employee_welcome', employeeData.email, {
+    await this.mailService.notify('employee_welcome', employeeData.email, {
       name: `${employee.firstName} ${employee.lastName}`.trim(),
       companyName: company?.name || '',
       email: employeeData.email,
