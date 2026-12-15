@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Bot, FileText, Send, Upload, RefreshCw, Trash2 } from 'lucide-react';
 import { apiRequest } from '../../utils/api';
+import { Banner } from '../../components/ui';
 
 interface RagDoc {
   id: string;
@@ -30,6 +31,8 @@ export default function RagAssistantPage({ user }: { user: any }) {
   const [category, setCategory] = useState('leave_policy');
   const [content, setContent] = useState('');
   const [uploading, setUploading] = useState(false);
+  const [docError, setDocError] = useState('');
+  const [docSuccess, setDocSuccess] = useState('');
 
   const canManageDocs = user?.role === 'super_admin' || user?.role === 'tenant_admin';
 
@@ -67,29 +70,51 @@ export default function RagAssistantPage({ user }: { user: any }) {
 
   const handleUpload = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !content.trim()) return;
+    setDocError('');
+    setDocSuccess('');
+    if (!title.trim() || !content.trim()) {
+      setDocError('Enter a document title and paste the policy text before uploading.');
+      return;
+    }
     setUploading(true);
     try {
       await apiRequest('/rag/documents', {
         method: 'POST',
         body: JSON.stringify({ title, category, content }),
       });
+      setDocSuccess(`"${title.trim()}" was uploaded and indexed.`);
       setTitle('');
       setContent('');
       await loadDocs();
+    } catch (err: any) {
+      setDocError(err?.message || 'Upload failed. Please try again.');
     } finally {
       setUploading(false);
     }
   };
 
   const handleReindex = async (id: string) => {
-    await apiRequest(`/rag/documents/${id}/reindex`, { method: 'POST' });
-    await loadDocs();
+    setDocError('');
+    setDocSuccess('');
+    try {
+      await apiRequest(`/rag/documents/${id}/reindex`, { method: 'POST' });
+      setDocSuccess('Document re-indexed.');
+      await loadDocs();
+    } catch (err: any) {
+      setDocError(err?.message || 'Re-index failed. Please try again.');
+    }
   };
 
   const handleDelete = async (id: string) => {
-    await apiRequest(`/rag/documents/${id}`, { method: 'DELETE' });
-    await loadDocs();
+    setDocError('');
+    setDocSuccess('');
+    try {
+      await apiRequest(`/rag/documents/${id}`, { method: 'DELETE' });
+      setDocSuccess('Document deleted.');
+      await loadDocs();
+    } catch (err: any) {
+      setDocError(err?.message || 'Delete failed. Please try again.');
+    }
   };
 
   return (
@@ -152,6 +177,9 @@ export default function RagAssistantPage({ user }: { user: any }) {
             <FileText size={18} className="text-primary" />
             <span>Knowledge Base Documents ({docs.length})</span>
           </div>
+
+          {docError && <Banner kind="error">{docError}</Banner>}
+          {docSuccess && <Banner kind="success">{docSuccess}</Banner>}
 
           {canManageDocs && (
             <form onSubmit={handleUpload} className="space-y-3 border-b border-slate-100 pb-4">
