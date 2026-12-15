@@ -32,6 +32,7 @@ export default function SuperAdmin() {
   const [password, setPassword] = useState('');
   const [plan, setPlan] = useState('premium');
   const [showAddForm, setShowAddForm] = useState(false);
+  const [creatingTenant, setCreatingTenant] = useState(false);
   const [tempCredentials, setTempCredentials] = useState<{ email: string; pass: string } | null>(null);
 
   // System Logs & Templates
@@ -110,11 +111,12 @@ export default function SuperAdmin() {
       return;
     }
 
-    if (password && password.length < 6) {
-      setError('Password must be at least 6 characters, or leave it blank to auto-generate one.');
+    if (password && password.length < 8) {
+      setError('Password must be at least 8 characters, or leave it blank to auto-generate one.');
       return;
     }
 
+    setCreatingTenant(true);
     try {
       const response = await apiRequest('/auth/register-tenant', {
         method: 'POST',
@@ -140,6 +142,8 @@ export default function SuperAdmin() {
       // Show full validation message from server if available
       const msg = err.message || 'Failed to register tenant.';
       setError(msg);
+    } finally {
+      setCreatingTenant(false);
     }
   };
 
@@ -257,6 +261,8 @@ export default function SuperAdmin() {
               password={password} setPassword={setPassword}
               plan={plan} setPlan={setPlan}
               handleCreateTenant={handleCreateTenant}
+              error={error}
+              submitting={creatingTenant}
             />
           )}
           <TenantsTable
