@@ -118,6 +118,12 @@ jobs:
               missing=1
             fi
           done
+          # GitHub and Lambda cannot reach a database on a developer's PC. The value is never printed.
+          case "$DATABASE_URL" in
+            *@localhost*|*@127.0.0.1*|*@host.docker.internal*)
+              echo "::error::DATABASE_URL points to localhost. Set the secret to a hosted PostgreSQL database that is reachable from the internet."
+              missing=1 ;;
+          esac
           [ "$missing" -eq 0 ] || exit 1
 
       - name: Configure AWS credentials
@@ -211,6 +217,10 @@ jobs:
         if: ${{ env.RUN_SEED == 'true' }}
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          COGNITO_USER_POOL_ID: ${{ secrets.COGNITO_USER_POOL_ID }}
+          COGNITO_REGION: ${{ env.AWS_REGION }}
+          SEED_SUPER_ADMIN_EMAIL: ${{ secrets.SEED_SUPER_ADMIN_EMAIL }}
+          SEED_SUPER_ADMIN_PASSWORD: ${{ secrets.SEED_SUPER_ADMIN_PASSWORD }}
         working-directory: backend
         run: |
           npm ci --no-audit --no-fund
@@ -229,9 +239,18 @@ jobs:
             --image-uri "$REGISTRY/$ECR_REPOSITORY:latest" >/dev/null
           aws lambda wait function-updated --function-name "$LAMBDA_NAME"
 
+          # JSON (not the CLI shorthand) so commas and other special characters in values are safe.
+          ENVIRONMENT=$(jq -nc '{Variables: {
+            DATABASE_URL: env.DATABASE_URL,
+            COGNITO_CLIENT_ID: env.COGNITO_CLIENT_ID,
+            COGNITO_DOMAIN: env.COGNITO_DOMAIN,
+            COGNITO_USER_POOL_ID: env.COGNITO_USER_POOL_ID,
+            COGNITO_REGION: env.AWS_REGION,
+            REDIS_URL: "disabled", PORT: "4000", NODE_ENV: "production", TRUST_PROXY: "2"
+          }}')
           aws lambda update-function-configuration \
             --function-name "$LAMBDA_NAME" \
-            --environment "Variables={DATABASE_URL=$DATABASE_URL,COGNITO_CLIENT_ID=$COGNITO_CLIENT_ID,COGNITO_DOMAIN=$COGNITO_DOMAIN,COGNITO_USER_POOL_ID=$COGNITO_USER_POOL_ID,COGNITO_REGION=$AWS_REGION,REDIS_URL=disabled,PORT=4000,NODE_ENV=production,TRUST_PROXY=2}" >/dev/null
+            --environment "$ENVIRONMENT" >/dev/null
           aws lambda wait function-updated --function-name "$LAMBDA_NAME"
 
   # ---------------------------------------------------------------------------------------------

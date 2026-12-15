@@ -25,19 +25,21 @@ On push to `main` (or a manual run), three jobs. `concurrency` makes sure only o
    - Image build with `docker buildx`, using a layer cache stored in ECR (`hrms-backend-api:buildcache`). Provenance and SBOM are off and the pushed manifest type is checked, because Lambda rejects image indexes ("media type ... is not supported")
    - `terraform apply` (variables via `TF_VAR_*`)
    - `prisma migrate deploy`, run inside the new image (no second `npm ci`)
-   - Seed only with `RUN_SEED=true`
+   - Seed only with `RUN_SEED=true`; with `SEED_SUPER_ADMIN_EMAIL` and `SEED_SUPER_ADMIN_PASSWORD` it also creates the super admin login (and resets that password on every seeded run)
    - Lambda code and environment update
 3. **deploy-frontend**: downloads the artifact, runs the S3 syncs in parallel, invalidates CloudFront.
 
 All actions run on Node 24: `checkout@v5`, `setup-node@v5`, `configure-aws-credentials@v6`, `upload-artifact`/`download-artifact@v6`. Terraform and the ECR login use the CLI.
 
-Expected time is about 3–4 minutes on a warm cache, mostly job 2. The first run is slower (cold Docker cache, and creating CloudFront can take 5+ minutes).
+Timing: the 2026-12-15 run (empty Docker cache) took 4 min 22 s up to the migration step; the image build was 2 min 48 s of that. A warm run should be faster (not measured yet).
 
 `.dockerignore` limits the build context to `backend/` and keeps `.env` files out of image and cache layers.
 
 "Could not load credentials from any providers" means the `AWS_*` secrets are missing or empty. They must be **repository** secrets (Settings → Secrets and variables → Actions).
 
-The workflow has not been run on GitHub since this change: **NOT VERIFIED**. The Docker build was not run locally either (Docker is not installed).
+`DATABASE_URL` must be a hosted PostgreSQL database reachable from the internet (the Lambda is not in a VPC). The workflow stops at the secrets check when it points to localhost.
+
+Verified on GitHub 2026-12-15: secrets check, Terraform, image build, Lambda creation, frontend build. **NOT VERIFIED** yet: migrations, seed, Lambda update and frontend upload (that run failed because `DATABASE_URL` was localhost).
 
 ## Manual local run
 
