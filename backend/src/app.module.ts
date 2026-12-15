@@ -13,6 +13,7 @@ import { LeaveModule } from './leave/leave.module';
 import { AiModule } from './ai/ai.module';
 import { RagModule } from './rag/rag.module';
 import { AidlcModule } from './aidlc/aidlc.module';
+import { MailModule } from './mail/mail.module';
 import { HealthModule } from './health/health.module';
 import { TenantMiddleware } from './prisma/tenant.middleware';
 import { AuditInterceptor } from './auth/audit.interceptor';
@@ -27,6 +28,7 @@ import { AuditInterceptor } from './auth/audit.interceptor';
       { name: 'default', ttl: 60_000, limit: Number(process.env.RATE_LIMIT_PER_MINUTE) || 300 },
     ]),
     PrismaModule,
+    MailModule,
     AuthModule,
     EmployeesModule,
     PayrollModule,

@@ -1,10 +1,17 @@
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateLeaveDto } from './dto/create-leave.dto';
+import { MailService } from '../mail/mail.service';
+
+const formatDate = (d: Date) =>
+  d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 @Injectable()
 export class LeaveService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly mailService: MailService,
+  ) {}
 
   async create(data: CreateLeaveDto, user: any) {
     const startDate = new Date(data?.startDate);
@@ -16,8 +23,9 @@ export class LeaveService {
       throw new BadRequestException('Leave type must be one of: annual, sick, casual');
     }
     let employeeId = data.employeeId;
+    let employee: { id: string; firstName: string; lastName: string; tenantId: string } | null;
     if (user.role === 'employee') {
-      const employee = await this.prisma.employee.findUnique({
+      employee = await this.prisma.employee.findUnique({
         where: { email: user.email },
       });
       if (!employee) {
@@ -26,7 +34,7 @@ export class LeaveService {
       employeeId = employee.id;
     } else {
       // Tenant-scoped lookup: the employee must belong to the caller's company.
-      const employee = employeeId
+      employee = employeeId
         ? await this.prisma.employee.findUnique({ where: { id: employeeId } })
         : null;
       if (!employee) {
@@ -34,9 +42,9 @@ export class LeaveService {
       }
     }
 
-    return this.prisma.leave.create({
+    const leave = await this.prisma.leave.create({
       data: {
-        employeeId,
+        employeeId: employeeId as string,
         startDate,
         endDate,
         status: 'pending',
@@ -44,6 +52,23 @@ export class LeaveService {
         tenantId: '', // Set dynamically by Prisma extension
       }
     });
+
+    // An employee's own request: tell the company admins so they can approve or reject it.
+    if (user.role === 'employee') {
+      const [company, admins] = await Promise.all([
+        this.prisma.company.findUnique({ where: { id: employee.tenantId } }),
+        this.prisma.auth.findMany({ where: { role: 'tenant_admin' } }),
+      ]);
+      await this.mailService.sendTemplate('leave_request_submitted', admins.map((a: { email: string }) => a.email), {
+        name: `${employee.firstName} ${employee.lastName}`.trim(),
+        companyName: company?.name || '',
+        type: leave.type,
+        startDate: formatDate(startDate),
+        endDate: formatDate(endDate),
+      });
+    }
+
+    return leave;
   }
 
   async findAll(user: any) {
@@ -82,6 +107,22 @@ export class LeaveService {
         details: `Leave application ${id} status updated to: ${status}`,
       }
     });
+
+    // Tell the employee when their request is approved or rejected.
+    if (status !== 'pending' && status !== leave.status) {
+      const employee = await this.prisma.employee.findUnique({ where: { id: leave.employeeId } });
+      if (employee) {
+        const company = await this.prisma.company.findUnique({ where: { id: leave.tenantId } });
+        await this.mailService.sendTemplate('leave_status_update', employee.email, {
+          name: `${employee.firstName} ${employee.lastName}`.trim(),
+          companyName: company?.name || '',
+          type: leave.type,
+          status,
+          startDate: formatDate(leave.startDate),
+          endDate: formatDate(leave.endDate),
+        });
+      }
+    }
 
     return updated;
   }

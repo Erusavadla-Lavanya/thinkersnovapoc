@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from './redis.service';
 import { CognitoService } from './cognito.service';
 import { RegisterTenantDto } from './dto/auth.dto';
+import { MailService } from '../mail/mail.service';
 
 @Injectable()
 export class TenantsService {
@@ -11,6 +12,7 @@ export class TenantsService {
     private readonly prisma: PrismaService,
     private readonly redisService: RedisService,
     private readonly cognitoService: CognitoService,
+    private readonly mailService: MailService,
   ) {}
 
   // Super Admin registers tenant
@@ -104,6 +106,13 @@ export class TenantsService {
         action: 'TENANT_REGISTRATION',
         details: `Tenant ${dto.companyName} registered by Super Admin. Admin: ${dto.adminEmail}`,
       },
+    });
+
+    // Welcome email with sign-in details and the portal link (skipped quietly if SMTP is not set up).
+    await this.mailService.sendTemplate('tenant_invitation', cleanAdminEmail, {
+      companyName: company.name,
+      email: cleanAdminEmail,
+      password: tempPassword,
     });
 
     return {
@@ -214,6 +223,11 @@ export class TenantsService {
       },
     });
 
+    await this.mailService.sendTemplate('tenant_registration_received', cleanAdminEmail, {
+      companyName: company.name,
+      email: cleanAdminEmail,
+    });
+
     return {
       company,
       status: 'pending_approval',
@@ -256,6 +270,17 @@ export class TenantsService {
         details: `Tenant ${company.name} (${id}) status changed to isActive=${isActive}`,
       },
     });
+
+    // A self-registered company is approved the first time it is activated: tell its admins.
+    if (isActive && company.status === 'pending') {
+      const admins = await this.prisma.auth.findMany({ where: { tenantId: id, role: 'tenant_admin' } });
+      for (const admin of admins) {
+        await this.mailService.sendTemplate('tenant_approved', admin.email, {
+          companyName: company.name,
+          email: admin.email,
+        });
+      }
+    }
 
     return updated;
   }

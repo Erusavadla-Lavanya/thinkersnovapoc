@@ -18,6 +18,8 @@ Values are never recorded here.
 | REDIS_URL | `RedisService` | no (memory fallback) |
 | PAYROLL_CRON | `PayrollScheduler` | no |
 | RATE_LIMIT_PER_MINUTE | `ThrottlerModule` default limit (300) | no |
+| SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_SECURE, MAIL_FROM | `MailService` (nodemailer) | no (email disabled) |
+| PORTAL_URL | Link in emails (fallback FRONTEND_URL) | no |
 | TRUST_PROXY | `main.ts` Express `trust proxy` hops (Lambda: 2) | no locally; set behind proxies |
 | AI_API_KEY, AI_BASE_URL, AI_CHAT_MODEL, AI_EMBEDDING_MODEL | `AiService` | no (deterministic fallback) |
 | SEED_SUPER_ADMIN_EMAIL, SEED_SUPER_ADMIN_PASSWORD | `prisma/seed.ts` | no |

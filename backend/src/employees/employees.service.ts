@@ -5,6 +5,7 @@ import { UpdateEmployeeDto } from './dto/update-employee.dto';
 import { CognitoService } from '../auth/cognito.service';
 import { RedisService } from '../auth/redis.service';
 import { generateTemporaryPassword } from '../auth/password.util';
+import { MailService } from '../mail/mail.service';
 
 @Injectable()
 export class EmployeesService {
@@ -12,6 +13,7 @@ export class EmployeesService {
     private readonly prisma: PrismaService,
     private readonly cognitoService: CognitoService,
     private readonly redisService: RedisService,
+    private readonly mailService: MailService,
   ) {}
 
   async create(data: CreateEmployeeDto) {
@@ -59,6 +61,17 @@ export class EmployeesService {
 
     // Cache user profile in Redis
     await this.redisService.set(`user:${employeeData.email}`, JSON.stringify(auth));
+
+    // Welcome email with the portal name, link and sign-in details (skipped quietly if SMTP is not set up).
+    const company = await this.prisma.company.findUnique({ where: { id: employee.tenantId } });
+    await this.mailService.sendTemplate('employee_welcome', employeeData.email, {
+      name: `${employee.firstName} ${employee.lastName}`.trim(),
+      companyName: company?.name || '',
+      email: employeeData.email,
+      passwordLine: password
+        ? 'Password: the one your company admin gave you'
+        : `Temporary password: ${rawPassword}`,
+    });
 
     // Only echo a password we generated; never echo one the admin typed.
     return password ? employee : { ...employee, temporaryPassword: rawPassword };

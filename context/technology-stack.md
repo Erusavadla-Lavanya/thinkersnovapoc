@@ -21,6 +21,7 @@ Versions are the ranges declared in `package.json`.
 | Cookies | `cookie-parser` ^1.4.7 |
 | Rate limiting | `@nestjs/throttler` ^6.8.0 |
 | Security headers | `helmet` ^8.3.1 |
+| Email | `nodemailer` ^7 over SMTP (optional) |
 | Language | TypeScript ^5.6.3 (`strict: true`, target ES2021, CommonJS) |
 | Tests | Jest ^29.7.0 with `ts-jest` (config inline in `package.json`, `rootDir: src`) |
 | Lint | `eslint` ^8.57.1 with `@typescript-eslint` ^8, config `backend/.eslintrc.cjs` |
