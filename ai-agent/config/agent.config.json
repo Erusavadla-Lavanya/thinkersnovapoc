@@ -16,6 +16,7 @@
   },
   "commands": {
     "backend:typecheck": { "cwd": "backend", "cmd": "npx", "args": ["tsc", "--noEmit"], "area": "backend" },
+    "backend:lint": { "cwd": "backend", "cmd": "npm", "args": ["run", "lint"], "area": "backend" },
     "backend:test": { "cwd": "backend", "cmd": "npm", "args": ["test", "--", "--silent"], "area": "backend" },
     "backend:build": { "cwd": "backend", "cmd": "npx", "args": ["nest", "build"], "area": "backend" },
     "backend:install": { "cwd": "backend", "cmd": "npm", "args": ["install"], "area": "backend" },

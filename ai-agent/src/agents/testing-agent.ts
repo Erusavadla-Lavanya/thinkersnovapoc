@@ -5,7 +5,7 @@ import type { CommandResult, Runner } from '../safety/command-runner';
 
 const CHECKS: Record<Area, string[]> = {
   database: ['prisma:validate', 'backend:typecheck'],
-  backend: ['backend:typecheck', 'backend:test', 'backend:build'],
+  backend: ['backend:typecheck', 'backend:lint', 'backend:test', 'backend:build'],
   frontend: ['frontend:typecheck', 'frontend:build'],
 };
 

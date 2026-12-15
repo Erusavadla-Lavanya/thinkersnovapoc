@@ -34,7 +34,7 @@ test('feature task: plan, edit on an agent branch, checks, review, context updat
   assert.equal(git.branch, rec.branch);
   assert.match(rec.branch!, /^agent\/feature-\d+$/);
   assert.equal(git.commits.length, 1);
-  assert.deepEqual(runner.ran, ['backend:typecheck', 'backend:test', 'backend:build']);
+  assert.deepEqual(runner.ran, ['backend:typecheck', 'backend:lint', 'backend:test', 'backend:build']);
   assert.ok(fs.existsSync(path.join(root, rec.reportPath!)));
   assert.match(read(root, 'context/decisions/implementation-decisions.md'), /feature feature-\d+/);
   assert.match(read(root, 'ai-agent/memory/task-history.jsonl'), /"status":"COMPLETED"/);

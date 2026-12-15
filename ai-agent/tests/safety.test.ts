@@ -49,9 +49,11 @@ test('command runner only runs allowlisted ids and validates migration names', (
 
 test('allowlist contains no deploy, apply, push or lint --fix commands', () => {
   const all = Object.values(config.commands).map((c) => `${c.cmd} ${c.args.join(' ')}`).join('\n');
-  for (const bad of ['migrate deploy', 'db push', 'migrate reset', 'terraform', 'docker', 'git push', 'lint', 'aws ']) {
+  // `npm run lint` only checks; anything that rewrites files (lint:fix, --fix) stays forbidden.
+  for (const bad of ['migrate deploy', 'db push', 'migrate reset', 'terraform', 'docker', 'git push', 'lint:fix', '--fix', 'aws ']) {
     assert.ok(!all.includes(bad), `allowlist must not include "${bad}"`);
   }
+  assert.deepEqual(config.commands['backend:lint']?.args, ['run', 'lint']);
   const migrate = config.commands['prisma:create-migration'];
   assert.ok(migrate.args.includes('--create-only'));
 });

@@ -1,6 +1,6 @@
 # Architecture decisions
 
-> Last verified: 2026-12-14
+> Last verified: 2026-12-15
 > Sources: backend/src/aidlc/aidlc-orchestrator.service.ts, backend/src/ai/ai.service.ts, backend/package.json, frontend/package.json
 
 Format: ID, decision, reason, consequences.
@@ -15,7 +15,7 @@ Format: ID, decision, reason, consequences.
 
 - **Decision:** GLOBAL AGENT uses the same phase/role vocabulary as `backend/src/aidlc` (requirement analysis, architecture, database, frontend, backend, QA, security, code review, documentation) but runs locally and edits files.
 - **Difference:** `backend/src/aidlc` is an HTTP feature for super admins that stores **text plans** in `AidlcWorkflow`; it never touches files. GLOBAL AGENT changes source code on a git branch, runs checks and writes report cards.
-- **Consequences:** the AIDLC module and its commented-out page stay untouched.
+- **Consequences:** the AIDLC module and its commented-out page stay untouched (the owner does not use AIDLC, 2026-12-15); GLOBAL AGENT does not call it.
 
 ## ADR-003: OpenAI-compatible model endpoint with its own settings
 

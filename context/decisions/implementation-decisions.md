@@ -1,6 +1,6 @@
 # Implementation decisions
 
-> Last verified: 2026-12-14
+> Last verified: 2026-12-15
 > Sources: backend/src/auth/tenant-context.guard.ts, backend/src/auth/permissions.guard.ts, backend/package.json
 
 Log of implementation choices and context corrections. GLOBAL AGENT appends entries here (newest last).
@@ -15,3 +15,11 @@ Log of implementation choices and context corrections. GLOBAL AGENT appends entr
 ## 2026-12-14: Validation command set
 
 Backend: `npx tsc --noEmit`, `npm test`, `npx nest build`, `npx prisma validate`. Frontend: `npm run typecheck`, `npm run build`. Chosen because each exists and was run successfully on this date.
+
+## 2026-12-15: Wiring CLAUDE.md and GLOBAL AGENT into daily use
+
+- Root `CLAUDE.md` tells AI coding sessions to load `context/` first and follow the hard rules and checks.
+- ESLint now has a config and `npm run lint` no longer uses `--fix` (`lint:fix` does). `backend:lint` is in the GLOBAL AGENT allowlist and runs after typecheck; `lint:fix`/`--fix` stay forbidden. This replaces the 2026-12-14 note that lint is excluded.
+- AIDLC stays hidden (`/aidlc` route and sidebar entry commented out): the owner said it is not relevant to this project.
+- The GLOBAL AGENT reviewer accepts `@Roles`/`@Public` on the controller class as covering every handler.
+- The GLOBAL AGENT uses local Ollama (`ai-agent/.env`, git-ignored, no secrets).

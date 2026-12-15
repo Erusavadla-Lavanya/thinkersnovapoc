@@ -57,6 +57,14 @@ test('reviewer flags secrets, tenantId from request, unsafe SQL, untyped body, m
   assert.ok(dup.some((i) => i.rule === 'duplicate-route' && /payroll\.controller\.ts/.test(i.message)));
 });
 
+test('reviewer accepts @Roles on the controller class for every handler', () => {
+  const { root } = makeRepo();
+  const reviewer = new ReviewerAgent(root);
+  const after = "@Roles('super_admin')\n@Controller('aidlc')\nexport class A {\n  @Get('agents')\n  a() {}\n  @Post('workflows')\n  b() {}\n}\n";
+  const issues = reviewer.staticReview([{ path: 'backend/src/aidlc/aidlc.controller.ts', kind: 'created', before: '', after }]);
+  assert.ok(!issues.some((i) => i.rule === 'missing-roles'));
+});
+
 test('reviewer: new tenant model must be in the tenant filter; removed fields are destructive', () => {
   const { root } = makeRepo();
   const reviewer = new ReviewerAgent(root);

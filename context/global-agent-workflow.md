@@ -1,6 +1,6 @@
 # GLOBAL AGENT workflow
 
-> Last verified: 2026-12-14
+> Last verified: 2026-12-15
 > Sources: ai-agent/src/agents/coordinator.ts, ai-agent/src/agents/testing-agent.ts, ai-agent/src/agents/reviewer-agent.ts, ai-agent/src/safety/path-guard.ts, ai-agent/src/safety/command-runner.ts, ai-agent/config/agent.config.json
 
 How to run it: see `ai-agent/README.md`.
@@ -14,7 +14,7 @@ How to run it: see `ai-agent/README.md`.
 | 3 | Impact analysis | Coordinator | affected modules and files |
 | 4 | Plan | Coordinator (+ model) | tasks per agent, expected outcomes. **Needs `--approve`** when the task touches the database, auth, or more than one module |
 | 5 | Implementation | Backend / Frontend / Database agents | file edits inside each agent's allowed folders, on branch `agent/<task-id>` |
-| 6 | Testing | Testing agent | allowlisted checks per area with real exit codes |
+| 6 | Testing | Testing agent | allowlisted checks per area with real exit codes (backend: typecheck → lint → test → build) |
 | 7 | Fixing | Responsible agent | at most 3 attempts in total, then BLOCKED |
 | 8 | Review | Reviewer agent | deterministic checks (secrets, tenant isolation, roles, duplicate routes, `controlhub/`) plus model review |
 | 9 | Final validation | Testing agent | checks re-run after fixes |

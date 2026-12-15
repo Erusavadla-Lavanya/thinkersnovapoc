@@ -1,6 +1,6 @@
 # Business logic
 
-> Last verified: 2026-12-14
+> Last verified: 2026-12-15
 > Sources: backend/src/employees/employees.service.ts, backend/src/payroll/payroll.service.ts, backend/src/payroll/payroll.scheduler.ts, backend/src/attendance/attendance.service.ts, backend/src/leave/leave.service.ts, backend/src/companies/companies.service.ts, backend/src/auth/tenants.service.ts
 
 ## Tenants
@@ -22,7 +22,7 @@
 
 ## Employees
 
-- Create: email lowercased; email and `employeeCode` must be unique **platform-wide** (raw SQL check across tenants and `Auth`); creates `Employee`, provisions Cognito user (given password or generated temporary one), creates `Auth` (role employee), caches in Redis. Response includes `temporaryPassword` only when generated.
+- Create: email lowercased; email and `employeeCode` must be unique **platform-wide** (raw SQL check across tenants and `Auth`); creates `Employee`, provisions Cognito user (given password or generated temporary one), creates `Auth` (role employee), caches in Redis. Response includes `temporaryPassword` only when generated. Then sends the `employee_welcome` email (portal name, link, sign-in email and password line) through `MailService.notify`; the Cognito invite email is suppressed (`MessageAction: 'SUPPRESS'`).
 - Update: email change checked for uniqueness, changed in Cognito first, then `Employee` and `Auth`; password changes go to Cognito.
 - Delete: deletes `Auth` (best effort), Cognito user (best effort), Redis cache, then `Employee`. Payroll, attendance and leave rows are not deleted (no FK).
 

@@ -1,6 +1,6 @@
 # Module: payroll
 
-> Last verified: 2026-12-14
+> Last verified: 2026-12-15
 > Sources: backend/src/payroll/payroll.controller.ts, backend/src/payroll/payroll.service.ts, backend/src/payroll/payroll.scheduler.ts, backend/src/payroll/dto/create-payroll.dto.ts, frontend/packages/host/src/pages/tenant-admin/hooks/usePayrollAdmin.ts, frontend/packages/host/src/pages/employee/PayrollTab.tsx
 
 **Keywords:** payroll, salary, payslip, pay, gross, net, deductions, period, cron

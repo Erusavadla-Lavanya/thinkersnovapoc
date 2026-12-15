@@ -75,7 +75,7 @@ Changes are committed on the `agent/...` branch only. To inspect them, run `git 
 
 - **Never read:** `controlhub/`, `.env` files (except `.env.example`), `node_modules`, `dist`, lock files, binaries, Terraform state, or anything outside the repository.
 - **Never written by agents:** `deploy/`, `.github/`, environment files, anything outside the agent's scope. Scopes are Backend → `backend/src/`, Frontend → `frontend/packages/*/src/`, Database → `schema.prisma` and the tenant filter in `prisma.service.ts`.
-- **Commands:** only the allowlist in `config/agent.config.json`. Migrations are created with `--create-only` and never applied. Deploys, Terraform, pushes, `prisma migrate deploy`, new dependencies and `npm run lint` (which rewrites files) are never run.
+- **Commands:** only the allowlist in `config/agent.config.json`. Migrations are created with `--create-only` and never applied. Deploys, Terraform, pushes, `prisma migrate deploy`, new dependencies and `npm run lint:fix` (which rewrites files) are never run. `npm run lint` (read-only) is allowed as `backend:lint`.
 - **Honest status:** a task is COMPLETED only when every required check ran and passed and no critical finding is open. Missing tests give COMPLETED WITH WARNINGS.
 
 ## Layout

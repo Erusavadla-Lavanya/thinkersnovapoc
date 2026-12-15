@@ -1,6 +1,6 @@
 # Module: companies
 
-> Last verified: 2026-12-14
+> Last verified: 2026-12-15
 > Sources: backend/src/companies/companies.controller.ts, backend/src/companies/companies.service.ts, frontend/packages/host/src/pages/tenant-admin/hooks/useCompanyAdmin.ts
 
 **Keywords:** company, organization, settings, theme, branding, logo, plan, upgrade, subscription, modules, KPI, dashboard

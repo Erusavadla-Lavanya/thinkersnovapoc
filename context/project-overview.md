@@ -1,6 +1,6 @@
 # Project overview
 
-> Last verified: 2026-12-14
+> Last verified: 2026-12-15
 > Sources: backend/src/app.module.ts, backend/prisma/schema.prisma, frontend/package.json, frontend/packages/host/src/App.tsx
 
 ## What it is
@@ -28,7 +28,7 @@ A **multi-tenant HRMS** (human resource management system). Many companies (tena
 
 ## Business modules
 
-Employees, Attendance, Leave, Payroll (tenant features); Companies (settings, theme, plan, KPIs); Auth (users, tenants, logs, email templates); RAG (document Q&A); AIDLC (plan generation); AI (model client).
+Employees, Attendance, Leave, Payroll (tenant features); Companies (settings, theme, plan, KPIs); Auth (users, tenants, logs, email templates); RAG (document Q&A); AIDLC (plan generation; page hidden, not used); AI (model client); Mail (SMTP notifications); Health (`/api/health`). Super admins land on the Platform Overview dashboard.
 
 ## Version control
 

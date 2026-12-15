@@ -1,6 +1,6 @@
 # Database schema
 
-> Last verified: 2026-12-14
+> Last verified: 2026-12-15
 > Sources: backend/prisma/schema.prisma, backend/prisma.config.ts, backend/prisma/seed.ts, backend/prisma/migrations/migration_lock.toml, backend/src/prisma/prisma.service.ts
 
 Provider: PostgreSQL. ORM: Prisma 7 (`prisma-client-js` generator). Connection URL comes from `DATABASE_URL` via `prisma.config.ts` (the schema's datasource has no `url`).
@@ -40,7 +40,7 @@ Commands: `npx prisma migrate dev` (local, creates and applies), `npx prisma mig
 Upserts reference data only, deletes nothing:
 - `Module` rows: auth, employees, payroll, attendance, leave.
 - `RolePermission` rows.
-- `EmailTemplate` rows: `tenant_invitation`, `leave_status_update`.
+- `EmailTemplate` rows (from `backend/src/mail/templates.ts`): `tenant_invitation`, `tenant_registration_received`, `tenant_approved`, `employee_welcome`, `leave_request_submitted`, `leave_status_update`.
 - Optional super admin from `SEED_SUPER_ADMIN_EMAIL`/`SEED_SUPER_ADMIN_PASSWORD` (creates or updates the Cognito user, upserts `Auth`). Skipped when unset.
 
 ## Rules for schema changes

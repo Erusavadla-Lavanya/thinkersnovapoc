@@ -1,6 +1,6 @@
 # Authorization and tenant isolation
 
-> Last verified: 2026-12-14
+> Last verified: 2026-12-15
 > Sources: backend/src/auth/tenant-context.guard.ts, backend/src/auth/permissions.guard.ts, backend/src/auth/auth.service.ts, backend/src/auth/roles.decorator.ts, backend/src/auth/permissions.decorator.ts, backend/src/auth/public.decorator.ts, backend/src/prisma/prisma.service.ts, backend/src/prisma/tenant.context.ts, backend/src/prisma/tenant.middleware.ts, backend/prisma/seed.ts
 
 ## Decorators

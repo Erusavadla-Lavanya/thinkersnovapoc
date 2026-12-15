@@ -107,8 +107,11 @@ export class ReviewerAgent {
       if (c.path.endsWith('.controller.ts')) {
         const lines = c.after.split(/\r?\n/);
         const addedSet = new Set(added);
+        // @Roles/@Public on the class (directly above @Controller) covers every handler.
+        const ctrlIdx = lines.findIndex((l) => /@Controller\(/.test(l));
+        const classGuarded = ctrlIdx >= 0 && /@Roles\(|@Public\(/.test(lines.slice(Math.max(0, ctrlIdx - 3), ctrlIdx).join('\n'));
         lines.forEach((line, i) => {
-          if (!addedSet.has(line) || !/@(Get|Post|Put|Patch|Delete)\(/.test(line)) return;
+          if (classGuarded || !addedSet.has(line) || !/@(Get|Post|Put|Patch|Delete)\(/.test(line)) return;
           const window = lines.slice(Math.max(0, i - 4), i + 1).join('\n');
           if (!/@Roles\(|@Public\(/.test(window)) add('warning', 'missing-roles', c.path, `Handler at line ${i + 1} has no @Roles or @Public`);
         });
