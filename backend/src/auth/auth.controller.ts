@@ -2,6 +2,7 @@ import { Body, Controller, Post, Get, Req, Res, UnauthorizedException, Param, Pa
 import { Request, Response } from 'express';
 import { AuthService, REFRESH_COOKIE } from './auth.service';
 import { TenantsService } from './tenants.service';
+import { PlatformOverviewService } from './platform-overview.service';
 import { ForgotPasswordDto, LoginDto, RefreshTokenDto, RegisterTenantDto, ResetPasswordDto } from './dto/auth.dto';
 import { Public } from './public.decorator';
 import { Roles } from './roles.decorator';
@@ -13,6 +14,7 @@ export class AuthController {
   constructor(
     private readonly authService: AuthService,
     private readonly tenantsService: TenantsService,
+    private readonly platformOverviewService: PlatformOverviewService,
   ) {}
 
   @Public()
@@ -107,6 +109,13 @@ export class AuthController {
     @Param('moduleId') moduleId: string,
   ) {
     return this.tenantsService.toggleModuleStatus(tenantId, moduleId);
+  }
+
+  // Super Admin dashboard: read-only platform totals, module usage, plans and recent activity
+  @Roles('super_admin')
+  @Get('platform/overview')
+  async getPlatformOverview() {
+    return this.platformOverviewService.getOverview();
   }
 
   // Super Admin list tenants

@@ -4,6 +4,7 @@ import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { CognitoService } from './cognito.service';
 import { TenantsService } from './tenants.service';
+import { PlatformOverviewService } from './platform-overview.service';
 import { RedisService } from './redis.service';
 import { CognitoAuthGuard } from './cognito-auth.guard';
 import { TenantContextGuard } from './tenant-context.guard';
@@ -15,6 +16,7 @@ import { PermissionsGuard } from './permissions.guard';
     AuthService,
     CognitoService,
     TenantsService,
+    PlatformOverviewService,
     RedisService,
     {
       provide: APP_GUARD,

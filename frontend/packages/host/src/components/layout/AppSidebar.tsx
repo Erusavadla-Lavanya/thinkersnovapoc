@@ -38,7 +38,8 @@ const SECTIONS: Record<string, NavSection[]> = {
     {
       title: 'Admin Dashboard',
       items: [
-        { label: 'Tenants', path: '/admin/dashboard', icon: Building2, alsoActive: ['/admin/tenants'] },
+        { label: 'Dashboard', path: '/admin/dashboard', icon: LayoutDashboard },
+        { label: 'Tenants', path: '/admin/tenants', icon: Building2 },
         { label: 'Global Modules', path: '/admin/modules', icon: Blocks },
         // System Settings & Logs disabled for now (route is commented out in App.tsx).
         // { label: 'System Settings & Logs', path: '/admin/system', icon: Settings },

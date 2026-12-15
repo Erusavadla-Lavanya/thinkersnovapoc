@@ -1,7 +1,7 @@
 # API reference
 
 > Last verified: 2026-12-15
-> Sources: backend/src/auth/auth.controller.ts, backend/src/companies/companies.controller.ts, backend/src/employees/employees.controller.ts, backend/src/payroll/payroll.controller.ts, backend/src/attendance/attendance.controller.ts, backend/src/leave/leave.controller.ts, backend/src/rag/rag.controller.ts, backend/src/aidlc/aidlc.controller.ts, backend/src/health/health.controller.ts, frontend/packages/host/src/utils/api.ts
+> Sources: backend/src/auth/platform-overview.service.ts, backend/src/auth/auth.controller.ts, backend/src/companies/companies.controller.ts, backend/src/employees/employees.controller.ts, backend/src/payroll/payroll.controller.ts, backend/src/attendance/attendance.controller.ts, backend/src/leave/leave.controller.ts, backend/src/rag/rag.controller.ts, backend/src/aidlc/aidlc.controller.ts, backend/src/health/health.controller.ts, frontend/packages/host/src/utils/api.ts
 
 All paths are under `/api`.
 
@@ -26,6 +26,7 @@ All paths are under `/api`.
 | POST | /auth/register-tenant | super_admin | `RegisterTenantDto` | host/src/pages/SuperAdmin.tsx |
 | PATCH | /auth/tenants/:id/toggle | super_admin | `{ isActive }` | SuperAdmin.tsx |
 | PATCH | /auth/tenants/:tenantId/modules/:moduleId/toggle-status | super_admin | – | SuperAdmin.tsx |
+| GET | /auth/platform/overview | super_admin | – (read-only: totals, pending approvals, module usage, plans, companies per month, latest companies and sign-ups) | super-admin/hooks/usePlatformOverview.ts |
 | GET | /auth/tenants | super_admin | – | SuperAdmin.tsx |
 | GET | /auth/system/logs | super_admin | – | SuperAdmin.tsx |
 | GET | /auth/system/templates | super_admin | – | SuperAdmin.tsx |

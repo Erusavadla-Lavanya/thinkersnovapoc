@@ -2,7 +2,7 @@ import { Menu, ChevronRight } from 'lucide-react';
 import { ROLE_LABELS, displayNameFor, initialsFor } from './AppSidebar';
 
 const PAGE_TITLES: Record<string, string> = {
-  '/admin/dashboard': 'Tenants',
+  '/admin/dashboard': 'Platform Overview',
   '/admin/tenants': 'Tenants',
   '/admin/modules': 'Global Modules',
   '/admin/system': 'System Settings & Logs',

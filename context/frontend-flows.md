@@ -1,7 +1,7 @@
 # Frontend flows
 
-> Last verified: 2026-12-14
-> Sources: frontend/packages/host/src/App.tsx, frontend/packages/host/src/components/layout/AppSidebar.tsx, frontend/packages/host/src/pages/SuperAdmin.tsx, frontend/packages/host/src/pages/TenantAdmin.tsx, frontend/packages/host/src/pages/EmployeeDashboard.tsx, frontend/packages/host/src/pages/ai/RagAssistantPage.tsx, frontend/packages/auth/src/pages/Login.tsx, frontend/packages/auth/src/pages/Register.tsx, frontend/packages/auth/src/pages/ForgotPassword.tsx
+> Last verified: 2026-12-15
+> Sources: frontend/packages/host/src/pages/super-admin/PlatformOverview.tsx, frontend/packages/host/src/App.tsx, frontend/packages/host/src/components/layout/AppSidebar.tsx, frontend/packages/host/src/pages/SuperAdmin.tsx, frontend/packages/host/src/pages/TenantAdmin.tsx, frontend/packages/host/src/pages/EmployeeDashboard.tsx, frontend/packages/host/src/pages/ai/RagAssistantPage.tsx, frontend/packages/auth/src/pages/Login.tsx, frontend/packages/auth/src/pages/Register.tsx, frontend/packages/auth/src/pages/ForgotPassword.tsx
 
 ## Signed-out
 
@@ -10,7 +10,10 @@
 - Forgot password: request code → enter code and new password.
 - After login, `HomeRedirect` sends each role to its home route; host loads company settings to fill `hrms.modules` and applies the tenant theme (not for super_admin).
 
-## Super admin (`SuperAdmin.tsx`, sidebar: Tenants, Global Modules, System Settings & Logs)
+## Super admin (sidebar: Dashboard, Tenants, Global Modules; System Settings & Logs hidden)
+
+- `/admin/dashboard` → `pages/super-admin/PlatformOverview.tsx`: platform totals, pending self-registrations (links to Tenants), module usage and plans (bar lists), companies added per month (column chart with table view), latest companies and sign-ups. Data from `GET /auth/platform/overview`. Plans for companies created by a super admin are estimated from active modules (the plan is not stored).
+- `/admin/tenants` → `SuperAdmin.tsx`:
 
 - Tenants table with activate/suspend; register a tenant; per-tenant module approval toggles; stats cards.
 - System: audit logs, email template editing.

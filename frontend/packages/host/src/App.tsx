@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { MemoryRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import SuperAdmin from './pages/SuperAdmin';
+import PlatformOverview from './pages/super-admin/PlatformOverview';
 import TenantAdmin from './pages/TenantAdmin';
 import EmployeeDashboard from './pages/EmployeeDashboard';
 import RagAssistantPage from './pages/ai/RagAssistantPage';
@@ -308,7 +309,7 @@ function MainLayout() {
             {/* Super Admin Dashboard Routes */}
             <Route path="/admin/dashboard" element={
               <ProtectedRoute allowedRoles={['super_admin']}>
-                <SuperAdmin />
+                <PlatformOverview />
               </ProtectedRoute>
             } />
             <Route path="/admin/tenants" element={
