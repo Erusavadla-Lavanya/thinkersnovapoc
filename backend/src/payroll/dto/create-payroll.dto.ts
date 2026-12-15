@@ -1,4 +1,4 @@
-import { IsDateString, IsIn, IsNumber, IsString, IsUUID, Min } from 'class-validator';
+import { IsDateString, IsIn, IsNumber, IsUUID, Min } from 'class-validator';
 
 export class CreatePayrollDto {
   @IsUUID() employeeId!: string;

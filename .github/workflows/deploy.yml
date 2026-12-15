@@ -18,9 +18,9 @@ jobs:
       with:
         node-version: 20
         cache: 'npm'
-
-    - name: Install dependencies
-      run: npm ci
+        cache-dependency-path: |
+          backend/package-lock.json
+          frontend/package-lock.json
 
     - name: Setup Terraform
       uses: hashicorp/setup-terraform@v3
@@ -34,16 +34,23 @@ jobs:
         aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
         aws-region: ap-south-1
 
-    # Required secret: DATABASE_URL (PostgreSQL connection string).
+    # Required secrets: DATABASE_URL, COGNITO_CLIENT_ID, COGNITO_DOMAIN, COGNITO_USER_POOL_ID.
     # Fail fast if it is missing instead of falling back to committed defaults.
     - name: Verify required secrets
       env:
         DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        COGNITO_CLIENT_ID: ${{ secrets.COGNITO_CLIENT_ID }}
+        COGNITO_DOMAIN: ${{ secrets.COGNITO_DOMAIN }}
+        COGNITO_USER_POOL_ID: ${{ secrets.COGNITO_USER_POOL_ID }}
       run: |
-        if [ -z "$DATABASE_URL" ]; then
-          echo "::error::DATABASE_URL secret is not set. Add it in repository Settings > Secrets and variables > Actions."
-          exit 1
-        fi
+        missing=0
+        for name in DATABASE_URL COGNITO_CLIENT_ID COGNITO_DOMAIN COGNITO_USER_POOL_ID; do
+          if [ -z "${!name}" ]; then
+            echo "::error::$name secret is not set. Add it in repository Settings > Secrets and variables > Actions."
+            missing=1
+          fi
+        done
+        [ "$missing" -eq 0 ] || exit 1
 
     # Step 1: ECR Initialization (Solves the chicken-and-egg problem)
     - name: Terraform ECR Init
@@ -65,9 +72,9 @@ jobs:
           -backend-config="key=state/terraform.tfstate" \
           -backend-config="region=ap-south-1"
 
-        COGNITO_CLIENT_ID="${{ secrets.COGNITO_CLIENT_ID || '379s1pachcs1mnnv4rv6m2k2m5' }}"
-        COGNITO_DOMAIN="${{ secrets.COGNITO_DOMAIN || 'https://ap-south-1b5vysi7ss.auth.ap-south-1.amazoncognito.com' }}"
-        COGNITO_USER_POOL_ID="${{ secrets.COGNITO_USER_POOL_ID || 'ap-south-1_b5vYsi7ss' }}"
+        COGNITO_CLIENT_ID="${{ secrets.COGNITO_CLIENT_ID }}"
+        COGNITO_DOMAIN="${{ secrets.COGNITO_DOMAIN }}"
+        COGNITO_USER_POOL_ID="${{ secrets.COGNITO_USER_POOL_ID }}"
 
         if aws ecr describe-repositories --repository-names hrms-backend-api >/dev/null 2>&1; then
           if ! terraform state list | grep -q "aws_ecr_repository.backend"; then
@@ -118,9 +125,9 @@ jobs:
           -backend-config="region=ap-south-1" \
           -reconfigure
 
-        COGNITO_CLIENT_ID="${{ secrets.COGNITO_CLIENT_ID || '379s1pachcs1mnnv4rv6m2k2m5' }}"
-        COGNITO_DOMAIN="${{ secrets.COGNITO_DOMAIN || 'https://ap-south-1b5vysi7ss.auth.ap-south-1.amazoncognito.com' }}"
-        COGNITO_USER_POOL_ID="${{ secrets.COGNITO_USER_POOL_ID || 'ap-south-1_b5vYsi7ss' }}"
+        COGNITO_CLIENT_ID="${{ secrets.COGNITO_CLIENT_ID }}"
+        COGNITO_DOMAIN="${{ secrets.COGNITO_DOMAIN }}"
+        COGNITO_USER_POOL_ID="${{ secrets.COGNITO_USER_POOL_ID }}"
 
         terraform apply -auto-approve \
           -var="database_url=$DATABASE_URL" \
@@ -153,9 +160,9 @@ jobs:
     # Step 5: Build Frontend Modules for Production
     - name: Build Frontend Modules
       env:
-        COGNITO_CLIENT_ID: ${{ secrets.COGNITO_CLIENT_ID || '379s1pachcs1mnnv4rv6m2k2m5' }}
-        COGNITO_DOMAIN: ${{ secrets.COGNITO_DOMAIN || 'https://ap-south-1b5vysi7ss.auth.ap-south-1.amazoncognito.com' }}
-        COGNITO_USER_POOL_ID: ${{ secrets.COGNITO_USER_POOL_ID || 'ap-south-1_b5vYsi7ss' }}
+        COGNITO_CLIENT_ID: ${{ secrets.COGNITO_CLIENT_ID }}
+        COGNITO_DOMAIN: ${{ secrets.COGNITO_DOMAIN }}
+        COGNITO_USER_POOL_ID: ${{ secrets.COGNITO_USER_POOL_ID }}
         COGNITO_REGION: ap-south-1
         API_URL: /api
       run: |
@@ -191,13 +198,13 @@ jobs:
 
         aws lambda wait function-updated --function-name $LAMBDA_NAME
 
-        COGNITO_CLIENT_ID="${{ secrets.COGNITO_CLIENT_ID || '379s1pachcs1mnnv4rv6m2k2m5' }}"
-        COGNITO_DOMAIN="${{ secrets.COGNITO_DOMAIN || 'https://ap-south-1b5vysi7ss.auth.ap-south-1.amazoncognito.com' }}"
-        COGNITO_USER_POOL_ID="${{ secrets.COGNITO_USER_POOL_ID || 'ap-south-1_b5vYsi7ss' }}"
+        COGNITO_CLIENT_ID="${{ secrets.COGNITO_CLIENT_ID }}"
+        COGNITO_DOMAIN="${{ secrets.COGNITO_DOMAIN }}"
+        COGNITO_USER_POOL_ID="${{ secrets.COGNITO_USER_POOL_ID }}"
 
         aws lambda update-function-configuration \
           --function-name $LAMBDA_NAME \
-          --environment "Variables={DATABASE_URL=$DATABASE_URL,COGNITO_CLIENT_ID=$COGNITO_CLIENT_ID,COGNITO_DOMAIN=$COGNITO_DOMAIN,COGNITO_USER_POOL_ID=$COGNITO_USER_POOL_ID,COGNITO_REGION=ap-south-1,REDIS_URL=disabled,PORT=4000,NODE_ENV=production}"
+          --environment "Variables={DATABASE_URL=$DATABASE_URL,COGNITO_CLIENT_ID=$COGNITO_CLIENT_ID,COGNITO_DOMAIN=$COGNITO_DOMAIN,COGNITO_USER_POOL_ID=$COGNITO_USER_POOL_ID,COGNITO_REGION=ap-south-1,REDIS_URL=disabled,PORT=4000,NODE_ENV=production,TRUST_PROXY=2}"
 
     # Step 8: Invalidate CloudFront CDN Cache
     - name: Invalidate CloudFront Cache

@@ -1,12 +1,12 @@
 # Module: leave
 
-> Last verified: 2026-12-14
-> Sources: backend/src/leave/leave.controller.ts, backend/src/leave/leave.service.ts, frontend/packages/host/src/pages/tenant-admin/hooks/useLeaveAdmin.ts, frontend/packages/host/src/pages/EmployeeDashboard.tsx
+> Last verified: 2026-12-15
+> Sources: backend/src/leave/leave.controller.ts, backend/src/leave/leave.service.ts, backend/src/leave/dto/create-leave.dto.ts, frontend/packages/host/src/pages/tenant-admin/hooks/useLeaveAdmin.ts, frontend/packages/host/src/pages/EmployeeDashboard.tsx
 
 **Keywords:** leave, holiday, vacation, time off, sick, casual, annual, approve, reject, leave balance
 
 ## Backend files
-`backend/src/leave/` controller, service. **No DTO folder** (KI-001).
+`backend/src/leave/` controller, service, `dto/create-leave.dto.ts` (`CreateLeaveDto`).
 
 ## Frontend files
 `host/src/pages/tenant-admin/LeaveTab.tsx`, `hooks/useLeaveAdmin.ts`, `EmployeeDashboard.tsx`.

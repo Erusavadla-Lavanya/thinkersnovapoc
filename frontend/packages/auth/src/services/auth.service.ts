@@ -70,7 +70,6 @@ class AuthService {
     // Store user data in sessionStorage for host access
     sessionStorage.setItem('hrms.user', JSON.stringify(payload.user));
     
-    console.log('AuthService: Dispatching hrms:auth-session custom event...');
     window.dispatchEvent(new CustomEvent('hrms:auth-session', { detail: payload.user }));
     redirectStandaloneAuthToHost();
     return payload.user;
@@ -157,9 +156,13 @@ class AuthService {
     // This ensures the redirect_uri matches whether running on localhost or CloudFront
     const { Amplify } = await import('aws-amplify');
     const currentOrigin = window.location.origin;
-    const cognitoClientId = process.env.COGNITO_CLIENT_ID || '379s1pachcs1mnnv4rv6m2k2m5';
-    const cognitoUserPoolId = process.env.COGNITO_USER_POOL_ID || 'ap-south-1_b5vYsi7ss';
-    const cognitoDomain = (process.env.COGNITO_DOMAIN || 'https://ap-south-1b5vysi7ss.auth.ap-south-1.amazoncognito.com').replace(/^https?:\/\//, '');
+    // Values are injected at build time by webpack DefinePlugin from frontend/packages/host/.env
+    const cognitoClientId = process.env.COGNITO_CLIENT_ID || '';
+    const cognitoUserPoolId = process.env.COGNITO_USER_POOL_ID || '';
+    const cognitoDomain = (process.env.COGNITO_DOMAIN || '').replace(/^https?:\/\//, '');
+    if (!cognitoClientId || !cognitoUserPoolId || !cognitoDomain) {
+      throw new Error('Google sign-in is not configured. Set COGNITO_CLIENT_ID, COGNITO_USER_POOL_ID and COGNITO_DOMAIN in frontend/packages/host/.env.');
+    }
 
     Amplify.configure({
       Auth: {

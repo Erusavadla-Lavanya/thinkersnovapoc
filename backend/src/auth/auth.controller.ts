@@ -6,6 +6,7 @@ import { ForgotPasswordDto, LoginDto, RefreshTokenDto, RegisterTenantDto, ResetP
 import { Public } from './public.decorator';
 import { Roles } from './roles.decorator';
 import { CognitoAuthGuard } from './cognito-auth.guard';
+import { Throttle } from '@nestjs/throttler';
 
 @Controller('auth')
 export class AuthController {
@@ -15,12 +16,14 @@ export class AuthController {
   ) {}
 
   @Public()
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post('login')
   async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response) {
     return this.authService.login(dto, res);
   }
 
   @Public()
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post('oauth-login')
   async oauthLogin(@Body() body: { idToken?: string; email?: string }, @Res({ passthrough: true }) res: Response) {
     if (!body?.idToken) {
@@ -37,18 +40,21 @@ export class AuthController {
   }
 
   @Public()
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @Post('refresh')
   async refresh(@Req() req: Request, @Body() body: RefreshTokenDto, @Res({ passthrough: true }) res: Response) {
     return this.authService.refresh(req.cookies?.[REFRESH_COOKIE] || body?.refreshToken, res);
   }
 
   @Public()
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('forgot-password')
   async forgotPassword(@Body() dto: ForgotPasswordDto) {
     return this.authService.forgotPassword(dto.email);
   }
 
   @Public()
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('reset-password')
   async resetPassword(@Body() dto: ResetPasswordDto) {
     return this.authService.resetPassword(dto.email, dto.code, dto.newPassword);
@@ -73,6 +79,7 @@ export class AuthController {
 
   // Public self-registration (creates pending tenant)
   @Public()
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('register')
   async selfRegister(@Body() dto: RegisterTenantDto) {
     return this.tenantsService.selfRegisterTenant(dto);

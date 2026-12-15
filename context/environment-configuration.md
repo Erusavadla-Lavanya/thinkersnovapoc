@@ -1,6 +1,6 @@
 # Environment configuration (names only)
 
-> Last verified: 2026-12-14
+> Last verified: 2026-12-15
 > Sources: backend/.env.example, frontend/packages/host/.env.example, frontend/packages/host/webpack.config.js, frontend/packages/employees/webpack.config.js, backend/src/main.ts, backend/src/auth/cognito.service.ts, backend/src/ai/ai.service.ts, backend/src/payroll/payroll.scheduler.ts, backend/prisma/seed.ts
 
 Values are never recorded here.
@@ -17,12 +17,18 @@ Values are never recorded here.
 | AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY | AWS SDK default credential chain (admin Cognito calls) | local dev only |
 | REDIS_URL | `RedisService` | no (memory fallback) |
 | PAYROLL_CRON | `PayrollScheduler` | no |
+| RATE_LIMIT_PER_MINUTE | `ThrottlerModule` default limit (300) | no |
+| TRUST_PROXY | `main.ts` Express `trust proxy` hops (Lambda: 2) | no locally; set behind proxies |
 | AI_API_KEY, AI_BASE_URL, AI_CHAT_MODEL, AI_EMBEDDING_MODEL | `AiService` | no (deterministic fallback) |
 | SEED_SUPER_ADMIN_EMAIL, SEED_SUPER_ADMIN_PASSWORD | `prisma/seed.ts` | no |
 
 ## Frontend host (`frontend/packages/host/.env`, template `.env.example`)
 
-COGNITO_DOMAIN, COGNITO_REGION, COGNITO_USER_POOL_ID, COGNITO_CLIENT_ID, API_URL, HOST_URL. Build-time remote URLs (shell environment): AUTH_URL, EMPLOYEES_URL, PAYROLL_URL, ATTENDANCE_URL, PUBLIC_PATH.
+COGNITO_DOMAIN, COGNITO_REGION, COGNITO_USER_POOL_ID, COGNITO_CLIENT_ID, API_URL, HOST_URL. The auth package reads the same file. There are no hard-coded Cognito fallbacks: Google sign-in shows a configuration error if the Cognito values are missing.
+
+## CI secrets (GitHub)
+
+AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, DATABASE_URL, COGNITO_CLIENT_ID, COGNITO_DOMAIN, COGNITO_USER_POOL_ID, optional RUN_SEED. Build-time remote URLs (shell environment): AUTH_URL, EMPLOYEES_URL, PAYROLL_URL, ATTENDANCE_URL, PUBLIC_PATH.
 
 ## GLOBAL AGENT (`ai-agent/.env`, template `ai-agent/.env.example`)
 

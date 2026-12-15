@@ -22,7 +22,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
           reconnectStrategy: false,
         },
       });
-      this.client.on('error', (err) => {
+      this.client.on('error', () => {
         // Only log if we are not already falling back to memory
         if (!this.useMemoryFallback) {
           console.warn('Redis unavailable — falling back to in-memory store.');

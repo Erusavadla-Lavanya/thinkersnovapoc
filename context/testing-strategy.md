@@ -1,6 +1,6 @@
 # Testing strategy
 
-> Last verified: 2026-12-14
+> Last verified: 2026-12-15
 > Sources: backend/package.json, frontend/package.json, backend/src/ai/ai.service.spec.ts, backend/src/rag/rag.service.spec.ts, backend/src/aidlc/aidlc.service.spec.ts, backend/src/auth/permissions.guard.spec.ts
 
 ## What exists
@@ -21,10 +21,9 @@ Last run 2026-12-14: **4 suites passed, 14 tests passed**.
 | Backend tests | `npm test` (backend) |
 | Backend build | `npx nest build` (backend) |
 | Prisma schema | `npx prisma validate`, `npx prisma format` (backend) |
+| Backend lint | `npm run lint` (backend; check only, `lint:fix` rewrites files) |
 | Frontend type check | `npm run typecheck` (frontend) |
 | Frontend build | `npm run build` (frontend) |
-
-**Do not use `npm run lint`** as a check: there is no ESLint config, and the script runs `eslint --fix`, which rewrites files.
 
 ## Rules
 

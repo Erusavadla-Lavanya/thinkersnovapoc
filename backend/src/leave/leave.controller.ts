@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Req } from '@nestjs/common';
 import { LeaveService } from './leave.service';
 import { Roles } from '../auth/roles.decorator';
+import { CreateLeaveDto } from './dto/create-leave.dto';
 
 @Controller('leave')
 export class LeaveController {
@@ -8,7 +9,7 @@ export class LeaveController {
 
   @Roles('tenant_admin', 'employee', 'super_admin')
   @Post()
-  create(@Body() dto: any, @Req() req: any) {
+  create(@Body() dto: CreateLeaveDto, @Req() req: any) {
     return this.leaveService.create(dto, req.user);
   }
 

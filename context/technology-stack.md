@@ -1,6 +1,6 @@
 # Technology stack (verified)
 
-> Last verified: 2026-12-14
+> Last verified: 2026-12-15
 > Sources: backend/package.json, frontend/package.json, frontend/packages/host/package.json, frontend/packages/auth/package.json, deploy/Dockerfile.backend, deploy/terraform/main.tf, backend/prisma/schema.prisma
 
 Versions are the ranges declared in `package.json`.
@@ -19,9 +19,11 @@ Versions are the ranges declared in `package.json`.
 | Cache / token blacklist | `redis` ^6.1.0 with in-memory fallback |
 | Validation | `class-validator` ^0.14.1, `class-transformer` ^0.5.1, global `ValidationPipe({ whitelist: true, transform: true })` |
 | Cookies | `cookie-parser` ^1.4.7 |
+| Rate limiting | `@nestjs/throttler` ^6.8.0 |
+| Security headers | `helmet` ^8.3.1 |
 | Language | TypeScript ^5.6.3 (`strict: true`, target ES2021, CommonJS) |
 | Tests | Jest ^29.7.0 with `ts-jest` (config inline in `package.json`, `rootDir: src`) |
-| Lint | `eslint` ^8.57.1 installed, **no ESLint config file exists** |
+| Lint | `eslint` ^8.57.1 with `@typescript-eslint` ^8, config `backend/.eslintrc.cjs` |
 | Seed runner | `ts-node` (`prisma.config.ts` → `ts-node prisma/seed.ts`) |
 
 ## Frontend (`frontend/`)
@@ -38,8 +40,6 @@ Versions are the ranges declared in `package.json`.
 | Cognito hosted UI / OAuth | `aws-amplify` 6.15.7 (auth package) |
 | Dev runner | `concurrently` ^9.1.0, npm workspaces |
 | Tests | **None.** No test framework is installed. |
-
-`frontend/package.json` also lists `redis` as a dependency; no frontend source imports it.
 
 ## Infrastructure (`deploy/`)
 

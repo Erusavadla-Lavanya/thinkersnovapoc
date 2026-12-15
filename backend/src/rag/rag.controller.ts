@@ -3,6 +3,7 @@ import { DocumentManagementService } from './document-management/document-manage
 import { QueryEngineService } from './query-engine/query-engine.service';
 import { DocumentCategory } from './rag.types';
 import { Roles } from '../auth/roles.decorator';
+import { Throttle } from '@nestjs/throttler';
 
 const VALID_ROLES = ['super_admin', 'tenant_admin', 'employee'];
 
@@ -66,6 +67,7 @@ export class RagController {
     return { deleted: true };
   }
 
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @Post('query')
   queryKnowledgeBase(@Body() body: { question: string }, @Req() req: any) {
     const tenantId = req.user?.tenantId ?? null;

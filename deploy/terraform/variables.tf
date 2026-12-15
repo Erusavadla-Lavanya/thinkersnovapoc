@@ -13,7 +13,6 @@ variable "database_url" {
 variable "cognito_domain" {
   type        = string
   description = "Cognito Domain URL"
-  default     = "https://ap-south-1b5vysi7ss.auth.ap-south-1.amazoncognito.com"
 }
 
 variable "cognito_region" {
@@ -25,11 +24,9 @@ variable "cognito_region" {
 variable "cognito_user_pool_id" {
   type        = string
   description = "Cognito User Pool ID"
-  default     = "ap-south-1_b5vYsi7ss"
 }
 
 variable "cognito_client_id" {
   type        = string
   description = "Cognito App Client ID"
-  default     = "379s1pachcs1mnnv4rv6m2k2m5"
 }

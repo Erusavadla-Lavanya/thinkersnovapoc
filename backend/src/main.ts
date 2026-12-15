@@ -3,10 +3,24 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { PrismaService } from './prisma/prisma.service';
 import cookieParser from 'cookie-parser';
+import helmet from 'helmet';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
   app.setGlobalPrefix('api');
+
+  // Behind CloudFront / API Gateway the client IP arrives in X-Forwarded-For. Set TRUST_PROXY to
+  // the number of proxy hops in front of the app (e.g. 2) so rate limiting sees real client IPs.
+  // Left unset locally, where there is no proxy.
+  if (process.env.TRUST_PROXY) {
+    const hops = Number(process.env.TRUST_PROXY);
+    app.set('trust proxy', Number.isFinite(hops) ? hops : process.env.TRUST_PROXY);
+  }
+
+  // Security headers (HSTS, nosniff, frame-deny, no X-Powered-By ...). The API serves JSON only.
+  // same-site lets the frontend on another port (dev) or the same domain (prod) read responses.
+  app.use(helmet({ crossOriginResourcePolicy: { policy: 'same-site' } }));
   app.use(cookieParser());
   const allowedOrigins = new Set<string>();
   if (process.env.NODE_ENV !== 'production') {

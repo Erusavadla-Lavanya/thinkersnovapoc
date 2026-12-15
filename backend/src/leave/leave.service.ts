@@ -1,11 +1,12 @@
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { CreateLeaveDto } from './dto/create-leave.dto';
 
 @Injectable()
 export class LeaveService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(data: any, user: any) {
+  async create(data: CreateLeaveDto, user: any) {
     const startDate = new Date(data?.startDate);
     const endDate = new Date(data?.endDate);
     if (isNaN(startDate.getTime()) || isNaN(endDate.getTime()) || endDate < startDate) {

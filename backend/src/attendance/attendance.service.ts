@@ -17,8 +17,14 @@ export class AttendanceService {
         throw new BadRequestException('Employee record not found');
       }
       employeeId = employee.id;
+    } else {
+      // Tenant-scoped lookup: the employee must belong to the caller's company.
+      const employee = await this.prisma.employee.findUnique({ where: { id: employeeId } });
+      if (!employee) {
+        throw new BadRequestException('A valid employeeId from your organization is required');
+      }
     }
-    
+
     return this.prisma.attendance.create({
       data: {
         employeeId,

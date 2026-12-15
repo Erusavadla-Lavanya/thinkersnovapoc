@@ -1,9 +1,15 @@
 # API reference
 
-> Last verified: 2026-12-14
-> Sources: backend/src/auth/auth.controller.ts, backend/src/companies/companies.controller.ts, backend/src/employees/employees.controller.ts, backend/src/payroll/payroll.controller.ts, backend/src/attendance/attendance.controller.ts, backend/src/leave/leave.controller.ts, backend/src/rag/rag.controller.ts, backend/src/aidlc/aidlc.controller.ts, frontend/packages/host/src/utils/api.ts
+> Last verified: 2026-12-15
+> Sources: backend/src/auth/auth.controller.ts, backend/src/companies/companies.controller.ts, backend/src/employees/employees.controller.ts, backend/src/payroll/payroll.controller.ts, backend/src/attendance/attendance.controller.ts, backend/src/leave/leave.controller.ts, backend/src/rag/rag.controller.ts, backend/src/aidlc/aidlc.controller.ts, backend/src/health/health.controller.ts, frontend/packages/host/src/utils/api.ts
 
-All paths are under `/api`. "Any signed-in" means no `@Roles` decorator (guards still require a valid token and an `Auth` row). Module gate = `PermissionsGuard` subscription + `RolePermission` check.
+All paths are under `/api`.
+
+**Health:** `GET /health` (public, not rate limited) returns `{ status: "ok", database: "up", responseTimeMs }`, or 503 `{ status: "error", database: "down" }`.
+
+**Rate limits** (per client IP, per minute; 429 when exceeded): default `RATE_LIMIT_PER_MINUTE` (300); `/auth/login`, `/auth/oauth-login` 10; `/auth/refresh` 30; `/auth/forgot-password`, `/auth/reset-password`, `/auth/register` 5; `POST /rag/query` 20.
+
+ "Any signed-in" means no `@Roles` decorator (guards still require a valid token and an `Auth` row). Module gate = `PermissionsGuard` subscription + `RolePermission` check.
 
 ## Auth (`auth.controller.ts`)
 
@@ -72,7 +78,7 @@ All paths are under `/api`. "Any signed-in" means no `@Roles` decorator (guards 
 
 | Method | Path | Roles | Body | Frontend caller |
 |---|---|---|---|---|
-| POST | /leave | all three | untyped (`dto: any`): `{ startDate, endDate, type?: annual\|sick\|casual, employeeId? }` | useLeaveAdmin.ts, EmployeeDashboard.tsx |
+| POST | /leave | all three | `CreateLeaveDto { startDate, endDate (ISO dates), type?: annual\|sick\|casual, employeeId? (UUID) }` | useLeaveAdmin.ts, EmployeeDashboard.tsx |
 | GET | /leave | all three (employee: own only) | – | useLeaveAdmin.ts, EmployeeDashboard.tsx |
 | PATCH | /leave/:id/status | tenant_admin, super_admin | `{ status: pending\|approved\|rejected }` | useLeaveAdmin.ts |
 

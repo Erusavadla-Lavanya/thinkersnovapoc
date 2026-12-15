@@ -1,26 +1,31 @@
 # Known issues
 
-> Last verified: 2026-12-14
-> Sources: backend/src/leave/leave.controller.ts, backend/src/attendance/dto/create-attendance.dto.ts, backend/prisma/schema.prisma, backend/src/attendance/attendance.service.ts, backend/src/prisma/prisma.service.ts, backend/src/rag/vector-store/vector-store.service.ts, backend/package.json, frontend/packages/host/src/App.tsx, frontend/packages/host/src/components/routing/ProtectedRoute.tsx, frontend/packages/auth/src/pages/Register.tsx, backend/src/companies/companies.service.ts, backend/.github/workflows/deploy.yml
+> Last verified: 2026-12-15
+> Sources: backend/src/leave/leave.controller.ts, backend/src/attendance/dto/create-attendance.dto.ts, backend/prisma/schema.prisma, backend/src/attendance/attendance.service.ts, backend/src/prisma/prisma.service.ts, backend/src/rag/vector-store/vector-store.service.ts, backend/package.json, frontend/packages/host/src/App.tsx, frontend/packages/host/src/components/routing/ProtectedRoute.tsx, frontend/packages/auth/src/pages/Register.tsx, backend/src/companies/companies.service.ts, .github/workflows/deploy.yml, backend/src/leave/dto/create-leave.dto.ts, backend/.eslintrc.cjs
 
 Each entry: ID, area, description, impact. GLOBAL AGENT appends bug entries here.
 
 | ID | Area | Issue | Impact |
 |---|---|---|---|
-| KI-001 | Leave API | `POST /leave` takes `@Body() dto: any`; no DTO, so `ValidationPipe` does not validate or strip fields. The service validates dates and type manually. | Unknown fields reach the service. |
 | KI-002 | Attendance | DTO allows `present/absent/leave/remote`; schema comment says `present/absent/late`. | Docs and code disagree on status values. |
-| KI-003 | Attendance | When an admin creates attendance, `employeeId` is not checked against the tenant (leave does check). The row gets the admin's `tenantId`. | Orphan or mismatched rows possible. |
 | KI-004 | Data model | `Payroll`, `Attendance`, `Leave` have `employeeId` without a foreign key; deleting an employee leaves their rows. | Orphan records. |
 | KI-005 | RAG | Vector search loads all in-scope chunks into Node and computes cosine similarity in memory (no pgvector). | Slow at scale. |
-| KI-006 | Backend lint | `lint` script exists, no ESLint config, and it uses `--fix`. | Lint cannot be used as a check. |
 | KI-007 | Frontend tests | No test framework or tests. | UI changes are validated by type check and build only. |
 | KI-008 | Frontend | employees, payroll and attendance remotes are built but never loaded by the host. | Dead code paths; duplicated screens. |
 | KI-009 | Frontend | AIDLC page and sidebar entry are commented out (by request). | Feature hidden; backend still active. |
-| KI-010 | Frontend | `HomeRedirect` logs the stored user object with `console.log`. | Noise in browser console. |
 | KI-011 | Frontend | Register page contains a simulated payment form; no payment API exists. | Misleading UX. |
 | KI-012 | Plans | `standard` and `premium` enable the same modules. | Plans indistinguishable. |
-| KI-013 | CI | `deploy.yml` lives in `backend/.github` and `frontend/.github` (identical); GitHub will not run either; root `npm ci` has no root `package.json`. | No automated deploy. |
-| KI-014 | Infra | Terraform `variables.tf` has default values for Cognito identifiers. | Environment-specific values in code. |
-| KI-015 | Repo | Not a git repository. | No change history or rollback. |
 | KI-016 | API | `PATCH /company/upgrade-plan`, `POST /rag/documents/:id/archive`, and `GET /employees/:id`, `/payroll/:id`, `/attendance/:id` have no frontend caller. | Unused endpoints. |
-| KI-017 | Frontend deps | `frontend/package.json` lists `redis`; no frontend code imports it. | Unneeded dependency. |
+
+## Resolved
+
+| ID | Fixed on | Resolution |
+|---|---|---|
+| KI-001 | 2026-12-15 | `POST /leave` now uses `CreateLeaveDto` (ISO dates, `type` in annual/sick/casual, optional UUID `employeeId`). |
+| KI-003 | 2026-12-15 | Admin-created attendance now requires an `employeeId` that exists in the caller's tenant (400 otherwise). |
+| KI-006 | 2026-12-15 | `backend/.eslintrc.cjs` added; `npm run lint` checks only, `npm run lint:fix` rewrites. |
+| KI-010 | 2026-12-15 | `console.log` calls removed from `HomeRedirect` and `AuthService.login`. |
+| KI-013 | 2026-12-15 | Workflow moved to root `.github/workflows/deploy.yml`; `npm ci` runs inside `backend/` and `frontend/`. |
+| KI-014 | 2026-12-15 | Cognito IDs removed from Terraform defaults, the workflow and the auth frontend fallbacks; they come from secrets / `.env`. |
+| KI-015 | 2026-12-15 | Git repository initialised (`main`), root `.gitignore` excludes `.env` files. |
+| KI-017 | 2026-12-15 | `redis` removed from `frontend/package.json`. |

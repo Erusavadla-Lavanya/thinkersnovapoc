@@ -136,6 +136,8 @@ resource "aws_lambda_function" "backend" {
       REDIS_URL            = "disabled"
       PORT                 = "4000"
       NODE_ENV             = "production"
+      # Hops in front of the app: CloudFront + API Gateway. Lets rate limiting see the real client IP.
+      TRUST_PROXY          = "2"
     }
   }
 

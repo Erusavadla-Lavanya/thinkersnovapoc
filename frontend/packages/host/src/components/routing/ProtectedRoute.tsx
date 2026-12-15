@@ -3,7 +3,6 @@ import { Navigate, useLocation } from 'react-router-dom';
 function HomeRedirect() {
   const userStr = sessionStorage.getItem('hrms.user');
   const location = useLocation();
-  console.log('Host HomeRedirect: active hrms.user is:', userStr);
   if (!userStr) {
     return <Navigate to={`/login${location.search}`} replace />;
   }
