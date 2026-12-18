@@ -14,6 +14,8 @@ import { AiModule } from './ai/ai.module';
 import { RagModule } from './rag/rag.module';
 import { AidlcModule } from './aidlc/aidlc.module';
 import { MailModule } from './mail/mail.module';
+import { DashboardModule } from './dashboard/dashboard.module';
+import { ProfileModule } from './profile/profile.module';
 import { HealthModule } from './health/health.module';
 import { TenantMiddleware } from './prisma/tenant.middleware';
 import { AuditInterceptor } from './auth/audit.interceptor';
@@ -38,6 +40,8 @@ import { AuditInterceptor } from './auth/audit.interceptor';
     AiModule,
     RagModule,
     AidlcModule,
+    DashboardModule,
+    ProfileModule,
     HealthModule,
   ],
   providers: [

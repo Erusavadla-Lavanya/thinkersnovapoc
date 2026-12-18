@@ -21,7 +21,7 @@ export class AuditInterceptor implements NestInterceptor {
         // Run asynchronously without blocking the client response
         const user = request.user;
         const tenantId = user?.tenantId || null;
-        const userId = user?.sub || null;
+        const userId = user?.signedInAs?.id || user?.sub || null;
         const email = user?.email || 'Anonymous';
         const role = user?.role || 'Guest';
 
@@ -33,7 +33,9 @@ export class AuditInterceptor implements NestInterceptor {
         this.prisma.systemLog.create({
           data: {
             action: `${method} ${url.split('?')[0]}`,
-            details: `User ${email} (${role}) triggered request.`,
+            details: user?.signedInAs
+              ? `User ${user.signedInAs.email} (super_admin) triggered request as ${email}.`
+              : `User ${email} (${role}) triggered request.`,
             userId,
             tenantId,
           },

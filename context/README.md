@@ -1,6 +1,6 @@
 # Project context: entry point
 
-> Last verified: 2026-12-15
+> Last verified: 2026-12-18
 > Sources: backend/src/app.module.ts, frontend/package.json, deploy/Dockerfile.backend
 
 This folder is the single source of project knowledge for GLOBAL AGENT (`ai-agent/`) and for developers.

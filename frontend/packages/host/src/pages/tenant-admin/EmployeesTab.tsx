@@ -1,23 +1,24 @@
-import { 
-  Building, Users, Layers, Sliders, BarChart2, Plus, 
-  Trash2, Edit, Save, X, ToggleLeft, ToggleRight, 
-  RefreshCw, CheckCircle, AlertTriangle, Play, Square, Calendar, FileText
-} from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { Edit, Plus, Trash2, UserCircle } from 'lucide-react';
+import { PageHeader } from '../../components/ui';
+import { Avatar } from '../../components/ui/Avatar';
 
 export default function EmployeesTab(props: any) {
   const { employees, empCode, setEmpCode, firstName, setFirstName, lastName, setLastName, email, setEmail, password, setPassword, dept, setDept, designation, setDesignation, salary, setSalary, deductions, setDeductions, showAddForm, setShowAddForm, editingEmp, setEditingEmp, handleCreateEmployee, handleUpdateEmployee, handleDeleteEmployee } : any = props;
+  const navigate = useNavigate();
+  const base = useLocation().pathname.startsWith('/admin') ? '/admin' : '/company';
   return (
-        <div className="space-y-6">
-          <div className="flex justify-between items-center">
-            <h3 className="text-[20px] font-bold tracking-tight text-slate-900">Company Employee Directory</h3>
-            <button 
-              onClick={() => setShowAddForm(!showAddForm)}
-              className="bg-primary hover:opacity-90 text-white font-semibold py-1.5 px-3 rounded-lg flex items-center gap-1.5 transition text-sm shadow"
-            >
-              <Plus size={16} />
-              Add New Employee
-            </button>
-          </div>
+        <div className="space-y-5">
+          <PageHeader
+            title="My Team"
+            subtitle={base === '/admin' ? 'Employees of all companies. New employees are added by their own company admin.' : 'Everyone in your company.'}
+            actions={base !== '/admin' && (
+              <button onClick={() => setShowAddForm(!showAddForm)} className="hrms-btn-primary !py-2">
+                <Plus size={16} />
+                Add New Employee
+              </button>
+            )}
+          />
 
           {showAddForm && (
             <form onSubmit={handleCreateEmployee} className="bg-slate-50 border p-5 rounded-[14px] space-y-4 max-w-2xl">
@@ -189,7 +190,7 @@ export default function EmployeesTab(props: any) {
             </form>
           )}
 
-          <div className="hrms-card overflow-hidden">
+          <div className="hrms-card overflow-x-auto">
             <table className="w-full text-left border-collapse text-[13px]">
               <thead>
                 <tr className="bg-slate-50/80 border-b border-[var(--border)]">
@@ -198,7 +199,6 @@ export default function EmployeesTab(props: any) {
                   <th className="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500">Email</th>
                   <th className="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500">Department</th>
                   <th className="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500">Designation</th>
-                  <th className="p-4 font-bold text-slate-700 text-sm text-right">Monthly Salary</th>
                   <th className="px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-slate-500 text-center">Actions</th>
                 </tr>
               </thead>
@@ -206,13 +206,27 @@ export default function EmployeesTab(props: any) {
                 {employees.map((emp: any) => (
                   <tr key={emp.id} className="hover:bg-slate-50/80 transition">
                     <td className="p-4 font-mono font-bold text-sm text-slate-900">{emp.employeeCode}</td>
-                    <td className="p-4 font-medium text-slate-800">{emp.firstName} {emp.lastName}</td>
+                    <td className="p-4">
+                      <span className="flex items-center gap-3">
+                        <Avatar name={`${emp.firstName} ${emp.lastName}`} className="h-8 w-8 shrink-0 rounded-full text-[11px]" />
+                        <span>
+                          <span className="block font-semibold text-slate-900">{emp.firstName} {emp.lastName}</span>
+                          {emp.company && <span className="block text-xs text-slate-400">{emp.company.name}</span>}
+                        </span>
+                      </span>
+                    </td>
                     <td className="p-4 text-slate-600">{emp.email}</td>
                     <td className="p-4 text-slate-600">{emp.department || 'N/A'}</td>
                     <td className="p-4 text-slate-600">{emp.designation || 'N/A'}</td>
-                    <td className="p-4 text-right font-mono text-slate-700">{emp.monthlySalary != null ? Number(emp.monthlySalary).toLocaleString() : 'Not set'}</td>
                     <td className="p-4 text-center">
                       <div className="flex justify-center gap-1">
+                        <button
+                          onClick={() => navigate(`${base}/employees/${emp.id}/profile`)}
+                          className="p-1.5 text-primary hover:bg-slate-100 rounded transition"
+                          title="View Profile"
+                        >
+                          <UserCircle size={16} />
+                        </button>
                         <button 
                           onClick={() => setEditingEmp(emp)}
                           className="p-1.5 text-primary hover:bg-slate-100 rounded transition"

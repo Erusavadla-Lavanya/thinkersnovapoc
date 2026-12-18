@@ -1,7 +1,7 @@
 # Frontend flows
 
-> Last verified: 2026-12-15
-> Sources: frontend/packages/host/src/pages/super-admin/PlatformOverview.tsx, frontend/packages/host/src/App.tsx, frontend/packages/host/src/components/layout/AppSidebar.tsx, frontend/packages/host/src/pages/SuperAdmin.tsx, frontend/packages/host/src/pages/TenantAdmin.tsx, frontend/packages/host/src/pages/EmployeeDashboard.tsx, frontend/packages/host/src/pages/ai/RagAssistantPage.tsx, frontend/packages/auth/src/pages/Login.tsx, frontend/packages/auth/src/pages/Register.tsx, frontend/packages/auth/src/pages/ForgotPassword.tsx
+> Last verified: 2026-12-18
+> Sources: frontend/packages/host/src/App.tsx, frontend/packages/host/src/components/layout/AppSidebar.tsx, frontend/packages/host/src/pages/SuperAdmin.tsx, frontend/packages/host/src/pages/TenantAdmin.tsx, frontend/packages/host/src/pages/EmployeeDashboard.tsx, frontend/packages/host/src/pages/ai/RagAssistantPage.tsx, frontend/packages/auth/src/pages/Login.tsx, frontend/packages/auth/src/pages/Register.tsx, frontend/packages/auth/src/pages/ForgotPassword.tsx, frontend/packages/host/src/components/layout/navigation.ts, frontend/packages/host/src/pages/organization/OrganizationHome.tsx, frontend/packages/host/src/pages/organization/PeoplePages.tsx
 
 ## Signed-out
 
@@ -10,22 +10,26 @@
 - Forgot password: request code → enter code and new password.
 - After login, `HomeRedirect` sends each role to its home route; host loads company settings to fill `hrms.modules` and applies the tenant theme (not for super_admin).
 
-## Super admin (sidebar: Dashboard, Tenants, Global Modules; System Settings & Logs hidden)
+## The same menu for every role
 
-- `/admin/dashboard` → `pages/super-admin/PlatformOverview.tsx` (same layout as the employee dashboard design): hero with platform status (`GET /health`) and Register Tenant; KPI cards (companies, employees, users, pending approvals → Tenants); Quick Actions (Register Tenant opens the form via `location.state.openRegister`); companies added per month (column chart with table view); Subscriptions (module usage and plans as labelled mini bars, colours from `OverviewWidgets.SERIES_COLORS`); Latest Companies list; Recent Sign-ups cards. Data from `GET /auth/platform/overview`. Plans for companies created by a super admin are estimated from active modules (the plan is not stored).
-- `/admin/tenants` → `SuperAdmin.tsx`:
+| Menu item | Employee | Tenant admin (own company) | Super admin / HR manager (all companies) |
+|---|---|---|---|
+| Dashboard | own check-in, leave balance, payslips, announcements | headcount, who is in, leave requests to approve, payroll months, announcements (write) | the same over all companies |
+| My Profile | full employee profile | company admin profile | platform admin profile: Personal, Platform access, Security; companies, active companies, pending approvals, platform users |
+| Attendance | own history, check in/out | everyone, correct records | everyone |
+| Leaves | apply, own requests | approve or reject | approve or reject |
+| Payroll | own payslips | create, process, delete | create, process, delete |
+| Documents | own uploads only (company documents stay on the dashboard and the profile Documents tab) | company documents and employee uploads | company documents only |
+| Assets | not in the menu (shown on My Profile) | list and assign | list and assign |
+| Performance | not in the menu (score shown on My Profile) | scores and reviews | scores and reviews |
+| My Team | manager, direct reports, colleagues of the same department (no salary) | employees: add, edit, delete, open profile | employees: edit, delete, open profile |
+| Extra section | – | Company Management: Module Subscriptions, Reports | Platform Management: Tenants, Global Modules |
+| Help | AI HR Assistant | AI HR Assistant | AI HR Assistant |
+| Settings | account | name, theme, working hours, leave, holidays | account |
 
-- Tenants table with activate/suspend; register a tenant; per-tenant module approval toggles; stats cards.
-- System: audit logs, email template editing.
-- `/admin/employees|attendance|leave|payroll` reuse the `TenantAdmin` page.
-
-## Tenant admin (`TenantAdmin.tsx` tabs)
-
-Dashboard (KPIs), Employees (CRUD), Attendance, Leave (approve/reject), Payroll (create/edit/delete), Modules, Settings (name, theme), Reports. Data via the `pages/tenant-admin/hooks/*` hooks. Attendance, Leave and Payroll routes require the module in `hrms.modules`.
-
-## Employee (`EmployeeDashboard.tsx`)
-
-Home, Attendance (check-in/out), Leave (apply, history), Payroll (own payslips in `pages/employee/PayrollTab.tsx`).
+- Admin pages: `organization/OrganizationHome.tsx`, `organization/PeoplePages.tsx`, `TenantAdmin.tsx` (Attendance, Leaves, Payroll, My Team, Modules, Settings, Reports), `SuperAdmin.tsx` (tenants, module approval). System Settings & Logs is hidden.
+- Employee pages: `EmployeeDashboard.tsx` and `employee/InfoPages.tsx`.
+- "Add New Employee" is hidden for a super admin, who belongs to no company.
 
 ## All roles
 

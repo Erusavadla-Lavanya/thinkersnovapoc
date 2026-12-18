@@ -1,6 +1,7 @@
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateLeaveDto } from './dto/create-leave.dto';
+import { LEAVE_TYPES } from './leave.rules';
 import { MailService } from '../mail/mail.service';
 
 const formatDate = (d: Date) =>
@@ -19,8 +20,8 @@ export class LeaveService {
     if (isNaN(startDate.getTime()) || isNaN(endDate.getTime()) || endDate < startDate) {
       throw new BadRequestException('Valid startDate and endDate are required, with endDate on or after startDate');
     }
-    if (data?.type && !['annual', 'sick', 'casual'].includes(data.type)) {
-      throw new BadRequestException('Leave type must be one of: annual, sick, casual');
+    if (data?.type && !(LEAVE_TYPES as readonly string[]).includes(data.type)) {
+      throw new BadRequestException(`Leave type must be one of: ${LEAVE_TYPES.join(', ')}`);
     }
     let employeeId = data.employeeId;
     let employee: { id: string; firstName: string; lastName: string; tenantId: string } | null;

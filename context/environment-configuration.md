@@ -1,7 +1,7 @@
 # Environment configuration (names only)
 
-> Last verified: 2026-12-15
-> Sources: backend/.env.example, frontend/packages/host/.env.example, frontend/packages/host/webpack.config.js, frontend/packages/employees/webpack.config.js, backend/src/main.ts, backend/src/auth/cognito.service.ts, backend/src/ai/ai.service.ts, backend/src/payroll/payroll.scheduler.ts, backend/prisma/seed.ts
+> Last verified: 2026-12-18
+> Sources: backend/.env.example, frontend/packages/host/.env.example, frontend/packages/host/webpack.config.js, frontend/packages/employees/webpack.config.js, backend/src/main.ts, backend/src/auth/cognito.service.ts, backend/src/ai/ai.service.ts, backend/src/payroll/payroll.scheduler.ts, backend/prisma/seed.ts, backend/src/common/crypto.util.ts
 
 Values are never recorded here.
 
@@ -15,6 +15,7 @@ Values are never recorded here.
 | FRONTEND_URL, CORS_ORIGINS | CORS | no |
 | COGNITO_USER_POOL_ID, COGNITO_CLIENT_ID, COGNITO_REGION | `CognitoService`, seed | yes for login |
 | AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY | AWS SDK default credential chain (admin Cognito calls) | local dev only |
+| DATA_ENCRYPTION_KEY | PAN, Aadhaar and personal documents (32 random bytes, base64; keep a safe copy) | no (those features answer 503) |
 | REDIS_URL | `RedisService` | no (memory fallback) |
 | PAYROLL_CRON | `PayrollScheduler` | no |
 | RATE_LIMIT_PER_MINUTE | `ThrottlerModule` default limit (300) | no |

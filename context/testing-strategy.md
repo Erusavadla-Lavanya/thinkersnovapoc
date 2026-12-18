@@ -1,13 +1,13 @@
 # Testing strategy
 
-> Last verified: 2026-12-15
+> Last verified: 2026-12-18
 > Sources: backend/package.json, frontend/package.json, backend/src/ai/ai.service.spec.ts, backend/src/rag/rag.service.spec.ts, backend/src/aidlc/aidlc.service.spec.ts, backend/src/auth/permissions.guard.spec.ts
 
 ## What exists
 
 | Area | Framework | Tests |
 |---|---|---|
-| Backend | Jest + ts-jest (`rootDir: src`, files `*.spec.ts` next to source) | 4 suites, 14 tests: `ai.service.spec.ts`, `rag.service.spec.ts`, `aidlc.service.spec.ts`, `permissions.guard.spec.ts` |
+| Backend | Jest + ts-jest (`rootDir: src`, files `*.spec.ts` next to source) | 13 suites, 59 tests (2026-12-18), one `*.spec.ts` per service or guard |
 | Frontend | none | none |
 | End-to-end / integration | none | none |
 

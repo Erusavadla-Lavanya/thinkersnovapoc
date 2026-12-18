@@ -1,33 +1,19 @@
 import { Menu, ChevronRight } from 'lucide-react';
-import { ROLE_LABELS, displayNameFor, initialsFor } from './AppSidebar';
+import { Avatar } from '../ui/Avatar';
+import HeaderTools from './HeaderTools';
+import { menuItemsFor, ROLE_LABELS } from './navigation';
+import type { Identity } from './useIdentity';
 
-const PAGE_TITLES: Record<string, string> = {
-  '/admin/dashboard': 'Platform Overview',
-  '/admin/tenants': 'Tenants',
-  '/admin/modules': 'Global Modules',
-  '/admin/system': 'System Settings & Logs',
-  '/admin/employees': 'Employees Directory',
-  '/admin/attendance': 'Attendance Management',
-  '/admin/leave': 'Leave Applications',
-  '/admin/payroll': 'Payroll Processing',
-  '/company/dashboard': 'Overview',
-  '/company/employees': 'Employees Directory',
-  '/company/modules': 'Module Subscriptions',
-  '/company/settings': 'Settings & Customization',
-  '/company/reports': 'Reports',
-  '/company/attendance': 'Attendance Management',
-  '/company/leave': 'Leave Applications',
-  '/company/payroll': 'Payroll Processing',
-  '/employee/home': 'Dashboard',
-  '/employee/attendance': 'Attendance',
-  '/employee/leave': 'Leaves',
-  '/employee/payroll': 'Payroll',
-  '/ai-assistant': 'AI HR Assistant',
-  '/aidlc': 'AIDLC Agents',
-};
+/** The menu label of the open page, so the header always says the same as the menu. */
+function titleOf(pathname: string, role: string, activeModules: string[]) {
+  if (/\/employees\/.+\/profile$/.test(pathname)) return 'Employee Profile';
+  return menuItemsFor(role, activeModules).find((item) => item.path === pathname)?.label;
+}
 
 interface AppHeaderProps {
   user: any;
+  identity: Identity;
+  activeModules: string[];
   pathname: string;
   onSignOut: () => void;
   onHome: () => void;
@@ -35,11 +21,11 @@ interface AppHeaderProps {
 }
 
 // onSignOut stays in the props for callers; sign out now lives only in the sidebar.
-export default function AppHeader({ user, pathname, onHome, onToggleMenu }: AppHeaderProps) {
-  const title = PAGE_TITLES[pathname];
+export default function AppHeader({ user, identity, activeModules, pathname, onHome, onToggleMenu }: AppHeaderProps) {
+  const title = user && titleOf(pathname, user.role, activeModules);
 
   return (
-    <header className="sticky top-0 z-20 flex h-[66px] shrink-0 items-center justify-between gap-4 border-b border-[var(--border)] bg-white px-4 md:px-7 select-none">
+    <header className="sticky top-0 z-20 flex h-[54px] shrink-0 items-center justify-between gap-4 border-b border-[var(--border)] bg-white px-4 md:px-[22px] select-none">
       <div className="flex min-w-0 items-center gap-3">
         {user && (
           <button
@@ -50,7 +36,7 @@ export default function AppHeader({ user, pathname, onHome, onToggleMenu }: AppH
             <Menu size={20} />
           </button>
         )}
-        <nav className="flex min-w-0 items-center gap-1.5 text-[13.5px]" aria-label="Breadcrumb">
+        <nav className="flex min-w-0 items-center gap-1.5 text-[11.5px]" aria-label="Breadcrumb">
           <button onClick={onHome} className="text-slate-400 transition hover:text-slate-600">
             Dashboard
           </button>
@@ -64,14 +50,11 @@ export default function AppHeader({ user, pathname, onHome, onToggleMenu }: AppH
       </div>
 
       {user && (
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-3">
+          <HeaderTools email={user.email} role={user.role} activeModules={activeModules} />
           <div className="flex items-center gap-2.5" title={`${user.email} · ${ROLE_LABELS[user.role] || user.role}`}>
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-primary to-secondary text-[12px] font-bold text-white ring-2 ring-white shadow">
-              {initialsFor(user.email)}
-            </span>
-            <span className="hidden max-w-[200px] truncate text-[15px] font-semibold text-slate-900 md:block">
-              {displayNameFor(user.email) || user.email}
-            </span>
+            <Avatar src={identity.photo} name={identity.name} className="h-[24px] w-[24px] rounded-full text-[10px] ring-2 ring-primary" />
+            <span className="hidden max-w-[200px] truncate text-[13px] font-bold text-slate-900 md:block">{identity.name}</span>
           </div>
         </div>
       )}

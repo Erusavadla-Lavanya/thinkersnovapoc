@@ -65,3 +65,9 @@ export async function apiRequest(path: string, options: RequestInit = {}) {
 
   return response.json();
 }
+
+/**
+ * For the signed-in person's own dashboard. A super admin gets the data of the employee record linked to their
+ * account, never of all companies; for employees it is the same as apiRequest.
+ */
+export const ownRequest = (path: string, options?: RequestInit) => apiRequest(`${path}?self=1`, options);

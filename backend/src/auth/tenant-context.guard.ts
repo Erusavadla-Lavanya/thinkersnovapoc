@@ -1,4 +1,4 @@
-import { CanActivate, ExecutionContext, Injectable, UnauthorizedException, ForbiddenException } from '@nestjs/common';
+import { CanActivate, ExecutionContext, Injectable, NotFoundException, UnauthorizedException, ForbiddenException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { PrismaService } from '../prisma/prisma.service';
 import { TenantContext } from '../prisma/tenant.context';
@@ -63,6 +63,13 @@ export class TenantContextGuard implements CanActivate {
       return true;
     }
 
+    // Own dashboard of a super admin (?self=1): continue as the linked employee, with only that employee's access.
+    let signedInAs: { id: string; email: string } | undefined;
+    if (!isPublic && authUser.role === 'super_admin' && request.query?.self === '1') {
+      signedInAs = { id: authUser.id, email: authUser.email };
+      authUser = await this.findLinkedEmployee(authUser.employeeId);
+    }
+
     const permissions = this.authService.getPermissions(authUser.role);
     request.user = {
       id: authUser.id,
@@ -72,6 +79,7 @@ export class TenantContextGuard implements CanActivate {
       role: authUser.role,
       tenantId: authUser.tenantId,
       permissions,
+      signedInAs,
     };
 
     // Inject tenantId into AsyncLocalStorage context for Prisma tenant isolation
@@ -105,5 +113,16 @@ export class TenantContextGuard implements CanActivate {
     }
 
     return true;
+  }
+
+  /** Never falls back to the super admin's own access: without a tenant, queries would return every company's rows. */
+  private async findLinkedEmployee(employeeId: string | null) {
+    const employee = employeeId && (await this.prisma.employee.findUnique({ where: { id: employeeId }, select: { email: true } }));
+    const login = employee && (await this.prisma.auth.findUnique({ where: { email: employee.email }, include: { company: true } }));
+    if (!login || login.role !== 'employee' || !login.tenantId) {
+      throw new NotFoundException('No employee record is linked to this account');
+    }
+    if (!login.company?.isActive) throw new ForbiddenException('The company of the linked employee is inactive or suspended');
+    return login;
   }
 }

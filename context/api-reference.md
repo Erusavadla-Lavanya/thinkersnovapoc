@@ -1,7 +1,7 @@
 # API reference
 
-> Last verified: 2026-12-15
-> Sources: backend/src/auth/platform-overview.service.ts, backend/src/auth/auth.controller.ts, backend/src/companies/companies.controller.ts, backend/src/employees/employees.controller.ts, backend/src/payroll/payroll.controller.ts, backend/src/attendance/attendance.controller.ts, backend/src/leave/leave.controller.ts, backend/src/rag/rag.controller.ts, backend/src/aidlc/aidlc.controller.ts, backend/src/health/health.controller.ts, frontend/packages/host/src/utils/api.ts
+> Last verified: 2026-12-18
+> Sources: backend/src/auth/platform-overview.service.ts, backend/src/auth/auth.controller.ts, backend/src/companies/companies.controller.ts, backend/src/employees/employees.controller.ts, backend/src/payroll/payroll.controller.ts, backend/src/attendance/attendance.controller.ts, backend/src/leave/leave.controller.ts, backend/src/rag/rag.controller.ts, backend/src/aidlc/aidlc.controller.ts, backend/src/health/health.controller.ts, frontend/packages/host/src/utils/api.ts, backend/src/dashboard/dashboard.controller.ts, backend/src/profile/profile.controller.ts, backend/src/profile/sensitive-data.controller.ts, backend/src/companies/workplace.controller.ts
 
 All paths are under `/api`.
 
@@ -26,7 +26,7 @@ All paths are under `/api`.
 | POST | /auth/register-tenant | super_admin | `RegisterTenantDto` | host/src/pages/SuperAdmin.tsx |
 | PATCH | /auth/tenants/:id/toggle | super_admin | `{ isActive }` | SuperAdmin.tsx |
 | PATCH | /auth/tenants/:tenantId/modules/:moduleId/toggle-status | super_admin | – | SuperAdmin.tsx |
-| GET | /auth/platform/overview | super_admin | – (read-only: totals, pending approvals, module usage, plans, companies per month, latest companies and sign-ups) | super-admin/hooks/usePlatformOverview.ts |
+| GET | /auth/platform/overview | super_admin | – (read-only: totals, pending approvals, module usage, plans, companies per month, latest companies and sign-ups) | **not called** (page removed) |
 | GET | /auth/tenants | super_admin | – | SuperAdmin.tsx |
 | GET | /auth/system/logs | super_admin | – | SuperAdmin.tsx |
 | GET | /auth/system/templates | super_admin | – | SuperAdmin.tsx |
@@ -44,7 +44,26 @@ All paths are under `/api`.
 | PATCH | /company/upgrade-plan | tenant_admin | `{ plan: basic\|standard\|premium }` | **not called** |
 | GET | /company/kpis | tenant_admin | – | useCompanyAdmin.ts |
 
+| GET | /company/policy | tenant_admin | – (end of workday, leave allowances, holidays) | tenant-admin/hooks/useWorkplace.ts |
+| PATCH | /company/policy | tenant_admin | `UpdatePolicyDto` | useWorkplace.ts |
+| POST | /company/announcements | tenant_admin (own company), super_admin (every active company) | `CreateAnnouncementDto { title, text, tag }` | organization/AnnouncementForm.tsx |
+| DELETE | /company/announcements/:id | same; a super admin removes the copies in all companies | – | organization/OrganizationHome.tsx |
+
+## Profile (`profile.controller.ts`, `sensitive-data.controller.ts`)
+
+| Method | Path | Roles | Body | Frontend caller |
+|---|---|---|---|---|
+| GET, PATCH | /profile/me | all three | `UpdateMyProfileDto` (HR-managed fields are stripped) | profile/hooks/useProfile.ts |
+| GET, PATCH | /profile/employees/:id | tenant_admin, super_admin (no PAN/Aadhaar) | `UpdateEmployeeProfileDto` | useProfile.ts, organization/ReviewForm.tsx |
+| POST | /profile/me/identity/reveal | employee | `RevealDto { field }` | profile/SensitiveCard.tsx |
+| GET, POST | /profile/me/documents | employee | `UploadDocumentDto` (body limit 5 MB) | profile/hooks/usePersonalDocuments.ts |
+| GET, DELETE | /profile/me/documents/:documentId | employee | – | usePersonalDocuments.ts |
+| POST | /profile/employees/:id/identity/reveal | tenant_admin | `RevealDto` | SensitiveCard.tsx |
+| GET | /profile/employees/:id/documents, /profile/employees/:id/documents/:documentId | tenant_admin | – | usePersonalDocuments.ts |
+
 ## Employees (module gate: employees)
+
+An `employee` gets directory columns only: never salary, deductions or any other pay data.
 
 | Method | Path | Roles | Body | Frontend caller |
 |---|---|---|---|---|
@@ -79,9 +98,19 @@ All paths are under `/api`.
 
 | Method | Path | Roles | Body | Frontend caller |
 |---|---|---|---|---|
-| POST | /leave | all three | `CreateLeaveDto { startDate, endDate (ISO dates), type?: annual\|sick\|casual, employeeId? (UUID) }` | useLeaveAdmin.ts, EmployeeDashboard.tsx |
+| POST | /leave | all three | `CreateLeaveDto { startDate, endDate (ISO dates), type?: annual\|sick\|casual\|optional, employeeId? (UUID) }` | useLeaveAdmin.ts, EmployeeDashboard.tsx |
 | GET | /leave | all three (employee: own only) | – | useLeaveAdmin.ts, EmployeeDashboard.tsx |
 | PATCH | /leave/:id/status | tenant_admin, super_admin | `{ status: pending\|approved\|rejected }` | useLeaveAdmin.ts |
+
+## Dashboard (`dashboard.controller.ts`)
+
+`?self=1` works on every route: see authorization-and-tenancy.md → Own profile of a super admin.
+
+| Method | Path | Roles | Body | Frontend caller |
+|---|---|---|---|---|
+| GET | /dashboard/employee | employee (own data only); super_admin with `?self=1` | – | components/layout/useEmployeeOverview.ts |
+| GET | /dashboard/organization | tenant_admin (own company), super_admin (all companies) | – | organization/OrganizationHome.tsx |
+| GET | /dashboard/people | tenant_admin (own company), super_admin (all companies) | – (assets, scores, manager and number of uploaded documents per employee) | organization/PeoplePages.tsx |
 
 ## RAG (`rag.controller.ts`)
 

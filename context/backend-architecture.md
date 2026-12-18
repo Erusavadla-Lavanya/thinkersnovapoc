@@ -1,6 +1,6 @@
 # Backend architecture
 
-> Last verified: 2026-12-15
+> Last verified: 2026-12-18
 > Sources: backend/src/main.ts, backend/src/app.module.ts, backend/src/auth/auth.module.ts, backend/src/auth/audit.interceptor.ts, backend/src/prisma/prisma.service.ts, backend/src/prisma/tenant.middleware.ts, backend/src/prisma/prisma.module.ts
 
 ## Bootstrap (`main.ts`)
@@ -9,12 +9,13 @@
 - `TRUST_PROXY` (hop count) sets Express `trust proxy` so `req.ip` is the client IP behind proxies.
 - CORS: when `NODE_ENV !== 'production'`, `http://localhost:3000`–`3004` are allowed; plus `FRONTEND_URL` and comma-separated `CORS_ORIGINS`. `credentials: true`. Untrusted origins get no CORS headers.
 - Global `ValidationPipe({ whitelist: true, transform: true })`.
+- JSON bodies use the default limit; only `/api/profile/me/documents` accepts 5 MB.
 - Connects Prisma at startup and logs success or failure (does not exit on failure).
 - Listens on `PORT` or 4000.
 
 ## Modules (`app.module.ts`)
 
-`ConfigModule.forRoot({ isGlobal: true })`, `ScheduleModule.forRoot()`, `PrismaModule`, `AuthModule`, `EmployeesModule`, `PayrollModule`, `AttendanceModule`, `CompaniesModule`, `LeaveModule`, `AiModule`, `RagModule`, `AidlcModule`, `HealthModule`, `ThrottlerModule.forRoot([{ ttl: 60s, limit: RATE_LIMIT_PER_MINUTE || 300 }])`.
+`ConfigModule.forRoot({ isGlobal: true })`, `ScheduleModule.forRoot()`, `PrismaModule`, `AuthModule`, `EmployeesModule`, `PayrollModule`, `AttendanceModule`, `CompaniesModule`, `LeaveModule`, `DashboardModule`, `ProfileModule`, `AiModule`, `RagModule`, `AidlcModule`, `HealthModule`, `ThrottlerModule.forRoot([{ ttl: 60s, limit: RATE_LIMIT_PER_MINUTE || 300 }])`.
 
 ## Request pipeline
 

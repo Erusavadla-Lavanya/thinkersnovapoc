@@ -1,7 +1,7 @@
 # Business logic
 
-> Last verified: 2026-12-15
-> Sources: backend/src/employees/employees.service.ts, backend/src/payroll/payroll.service.ts, backend/src/payroll/payroll.scheduler.ts, backend/src/attendance/attendance.service.ts, backend/src/leave/leave.service.ts, backend/src/companies/companies.service.ts, backend/src/auth/tenants.service.ts
+> Last verified: 2026-12-18
+> Sources: backend/src/employees/employees.service.ts, backend/src/payroll/payroll.service.ts, backend/src/payroll/payroll.scheduler.ts, backend/src/attendance/attendance.service.ts, backend/src/leave/leave.service.ts, backend/src/companies/companies.service.ts, backend/src/auth/tenants.service.ts, backend/src/leave/leave.rules.ts, backend/src/companies/workplace.service.ts
 
 ## Tenants
 
@@ -23,6 +23,7 @@
 ## Employees
 
 - Create: email lowercased; email and `employeeCode` must be unique **platform-wide** (raw SQL check across tenants and `Auth`); creates `Employee`, provisions Cognito user (given password or generated temporary one), creates `Auth` (role employee), caches in Redis. Response includes `temporaryPassword` only when generated. Then sends the `employee_welcome` email (portal name, link, sign-in email and password line) through `MailService.notify`; the Cognito invite email is suppressed (`MessageAction: 'SUPPRESS'`).
+- List and detail: an `employee` receives directory columns only (no salary); a super admin also gets the company name.
 - Update: email change checked for uniqueness, changed in Cognito first, then `Employee` and `Auth`; password changes go to Cognito.
 - Delete: deletes `Auth` (best effort), Cognito user (best effort), Redis cache, then `Employee`. Payroll, attendance and leave rows are not deleted (no FK).
 
@@ -39,10 +40,18 @@
 
 ## Leave
 
-- Dates must parse and `endDate >= startDate`; type in `annual`/`sick`/`casual` (default `annual`); always created `pending`.
+- Dates must parse and `endDate >= startDate`; type in `annual` (shown as "Earned")/`sick`/`casual`/`optional` (default `annual`); always created `pending`.
 - Employees: own `employeeId` forced. Admins: `employeeId` must exist in their tenant.
 - Status change validated, logged as `LEAVE_STATUS_UPDATE`.
-- No leave-balance tracking exists.
+- Balance: allowance per type (`Company.leaveAllowances`, or the defaults) minus approved days of the financial year, April to March. `UserProfile.yearlyLeaveDays` replaces the total on the "Leave Balance" card.
+
+## Announcements
+
+A tenant admin writes to their own company. A super admin writes one copy to every active company; the copies are shown once on their dashboard and deleted together.
+
+## Profiles
+
+See modules/profile.md.
 
 ## KPIs (`GET /company/kpis`)
 

@@ -4,6 +4,7 @@ import { AppModule } from './app.module';
 import { PrismaService } from './prisma/prisma.service';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
+import { json, type NextFunction, type Request, type Response } from 'express';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 
 async function bootstrap() {
@@ -22,6 +23,10 @@ async function bootstrap() {
   // same-site lets the frontend on another port (dev) or the same domain (prod) read responses.
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'same-site' } }));
   app.use(cookieParser());
+  // Only document uploads may be larger than the normal 100 KB request limit.
+  // Wrapped in a function: Nest leaves out its own parser when it finds one called "jsonParser".
+  const parseUpload = json({ limit: '5mb' });
+  app.use('/api/profile/me/documents', (req: Request, res: Response, next: NextFunction) => parseUpload(req, res, next));
   const allowedOrigins = new Set<string>();
   if (process.env.NODE_ENV !== 'production') {
     for (const port of [3000, 3001, 3002, 3003, 3004]) {

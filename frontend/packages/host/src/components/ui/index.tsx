@@ -4,16 +4,17 @@ import type { LucideIcon } from 'lucide-react';
 /** Colour sets used by icon tiles and pills (design: blue / green / purple / amber / rose). */
 export const TONES = {
   blue: { tile: 'bg-blue-50 text-blue-600', pill: 'text-blue-600 bg-blue-50 border-blue-200' },
-  green: { tile: 'bg-emerald-50 text-emerald-600', pill: 'text-emerald-700 bg-emerald-50 border-emerald-200' },
-  purple: { tile: 'bg-violet-50 text-violet-600', pill: 'text-violet-700 bg-violet-50 border-violet-200' },
-  amber: { tile: 'bg-amber-50 text-amber-600', pill: 'text-amber-700 bg-amber-50 border-amber-200' },
-  rose: { tile: 'bg-rose-50 text-rose-600', pill: 'text-rose-700 bg-rose-50 border-rose-200' },
+  green: { tile: 'bg-emerald-50 text-emerald-600', pill: 'text-green-600 bg-green-50 border-green-200' },
+  purple: { tile: 'bg-violet-50 text-violet-600', pill: 'text-purple-600 bg-purple-50 border-purple-200' },
+  amber: { tile: 'bg-amber-50 text-amber-600', pill: 'text-amber-600 bg-amber-50 border-amber-200' },
+  rose: { tile: 'bg-rose-50 text-rose-600', pill: 'text-red-500 bg-red-50 border-red-200' },
   slate: { tile: 'bg-slate-100 text-slate-600', pill: 'text-slate-600 bg-slate-50 border-slate-200' },
 } as const;
 export type Tone = keyof typeof TONES;
 
-export function Pill({ tone = 'slate', children }: { tone?: Tone; children: ReactNode }) {
-  return <span className={`hrms-pill !border ${TONES[tone].pill}`}>{children}</span>;
+/** `small` is the size of the badges on KPI cards and announcements. */
+export function Pill({ tone = 'slate', small = false, children }: { tone?: Tone; small?: boolean; children: ReactNode }) {
+  return <span className={`hrms-pill shrink-0 whitespace-nowrap !border ${small ? '!px-2 !py-0 !text-[9.5px] !leading-4' : ''} ${TONES[tone].pill}`}>{children}</span>;
 }
 
 /** Map common record statuses to a tone. */
@@ -59,15 +60,15 @@ interface StatCardProps {
 /** KPI card from the design: icon tile + badge on top, big value, small label. */
 export function StatCard({ icon: Icon, tone = 'blue', value, label, badge, badgeTone }: StatCardProps) {
   return (
-    <div className="hrms-card p-4">
+    <div className="hrms-card px-[15px] py-[14px]">
       <div className="flex items-start justify-between">
-        <span className={`hrms-icon-tile ${TONES[tone].tile}`}>
-          <Icon size={18} strokeWidth={1.9} />
+        <span className={`hrms-icon-tile !h-[31px] !w-[31px] ${TONES[tone].tile}`}>
+          <Icon size={15} strokeWidth={1.9} />
         </span>
-        {badge != null && <Pill tone={badgeTone || tone}>{badge}</Pill>}
+        {badge != null && <Pill small tone={badgeTone || tone}>{badge}</Pill>}
       </div>
-      <div className="mt-3 text-[22px] font-bold leading-tight tracking-tight text-slate-900">{value}</div>
-      <div className="mt-0.5 text-[12px] text-slate-500">{label}</div>
+      <div className="mt-2 text-[19px] font-bold leading-[25px] tracking-tight text-slate-900">{value}</div>
+      <div className="text-[11px] leading-4 text-slate-500">{label}</div>
     </div>
   );
 }
@@ -78,7 +79,7 @@ export function Panel({
   actions,
   children,
   className = '',
-  bodyClassName = 'p-5 pt-3',
+  bodyClassName = 'px-[18px] pb-[18px] pt-3',
 }: {
   title?: ReactNode;
   actions?: ReactNode;
@@ -89,8 +90,8 @@ export function Panel({
   return (
     <section className={`hrms-card overflow-hidden ${className}`}>
       {(title || actions) && (
-        <div className="flex items-center justify-between gap-3 px-5 pt-4">
-          {title && <h3 className="text-[14.5px] font-bold text-slate-900">{title}</h3>}
+        <div className="flex items-center justify-between gap-3 px-[18px] pt-4">
+          {title && <h3 className="text-[13.5px] font-semibold leading-6 text-slate-900">{title}</h3>}
           {actions && <div className="flex items-center gap-2">{actions}</div>}
         </div>
       )}
@@ -165,6 +166,17 @@ export function HeroBanner({
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
+    </div>
+  );
+}
+
+/** Empty state for a feature that has no data behind it yet. */
+export function NotSetUp({ icon: Icon, title, children }: { icon: LucideIcon; title: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col items-center gap-2 rounded-[10px] border border-dashed border-slate-200 bg-slate-50/60 px-6 py-8 text-center">
+      <span className={`hrms-icon-tile ${TONES.slate.tile}`}><Icon size={18} strokeWidth={1.9} /></span>
+      <div className="text-[13.5px] font-semibold text-slate-800">{title}</div>
+      <p className="max-w-md text-[12.5px] text-slate-500">{children}</p>
     </div>
   );
 }

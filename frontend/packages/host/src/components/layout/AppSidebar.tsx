@@ -1,129 +1,34 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  LayoutDashboard,
-  Building2,
-  Blocks,
-  Settings,
-  Users,
-  Clock,
-  CalendarDays,
-  DollarSign,
-  FileBarChart,
-  UserCircle,
-  Bot,
-  // Cpu, // used by the disabled AIDLC Agents menu item
-  LogOut,
-  X,
-  type LucideIcon,
-} from 'lucide-react';
+import { LogOut, Menu, X } from 'lucide-react';
+import { Avatar } from '../ui/Avatar';
 import logo from '../../assets/aithinkers-logo.png';
+import { SECTIONS, helpItem, isAdmin, settingsItemFor, type NavItem } from './navigation';
+import type { Identity } from './useIdentity';
 
-interface NavItem {
-  label: string;
-  path: string;
-  icon: LucideIcon;
-  /** Extra paths that also mark this item active. */
-  alsoActive?: string[];
-  /** Only shown when this module is active for the tenant. */
-  module?: string;
-}
-
-interface NavSection {
-  title: string;
-  items: NavItem[];
-}
-
-const SECTIONS: Record<string, NavSection[]> = {
-  super_admin: [
-    {
-      title: 'Admin Dashboard',
-      items: [
-        { label: 'Dashboard', path: '/admin/dashboard', icon: LayoutDashboard },
-        { label: 'Tenants', path: '/admin/tenants', icon: Building2 },
-        { label: 'Global Modules', path: '/admin/modules', icon: Blocks },
-        // System Settings & Logs disabled for now (route is commented out in App.tsx).
-        // { label: 'System Settings & Logs', path: '/admin/system', icon: Settings },
-      ],
-    },
-    {
-      title: 'Functional Modules',
-      items: [
-        { label: 'Employees Directory', path: '/admin/employees', icon: Users },
-        { label: 'Attendance Management', path: '/admin/attendance', icon: Clock },
-        { label: 'Leave Applications', path: '/admin/leave', icon: CalendarDays },
-        { label: 'Payroll Processing', path: '/admin/payroll', icon: DollarSign },
-      ],
-    },
-  ],
-  tenant_admin: [
-    {
-      title: 'Company Dashboard',
-      items: [
-        { label: 'Overview', path: '/company/dashboard', icon: LayoutDashboard },
-        { label: 'Employees Directory', path: '/company/employees', icon: Users },
-        { label: 'Module Subscriptions', path: '/company/modules', icon: Blocks },
-        { label: 'Settings & Customization', path: '/company/settings', icon: Settings },
-        { label: 'Reports', path: '/company/reports', icon: FileBarChart },
-        { label: 'Attendance Management', path: '/company/attendance', icon: Clock, module: 'attendance' },
-        { label: 'Leave Applications', path: '/company/leave', icon: CalendarDays, module: 'leave' },
-        { label: 'Payroll Processing', path: '/company/payroll', icon: DollarSign, module: 'payroll' },
-      ],
-    },
-  ],
-  employee: [
-    {
-      title: 'Employee Dashboard',
-      items: [
-        { label: 'Dashboard', path: '/employee/home', icon: UserCircle },
-        { label: 'Attendance', path: '/employee/attendance', icon: Clock, module: 'attendance' },
-        { label: 'Leaves', path: '/employee/leave', icon: CalendarDays, module: 'leave' },
-        { label: 'Payroll', path: '/employee/payroll', icon: DollarSign, module: 'payroll' },
-      ],
-    },
-  ],
-};
-
-export const ROLE_LABELS: Record<string, string> = {
-  super_admin: 'Super Admin',
-  tenant_admin: 'Company Admin',
-  employee: 'Employee',
-};
-
-export function initialsFor(email?: string) {
-  const name = (email || '?').split('@')[0];
-  const parts = name.split(/[._-]+/).filter(Boolean);
-  return ((parts[0]?.[0] || '?') + (parts[1]?.[0] || '')).toUpperCase();
-}
-
-export function displayNameFor(email?: string) {
-  const name = (email || '').split('@')[0];
-  return name
-    .split(/[._-]+/)
-    .filter(Boolean)
-    .map((p) => p.charAt(0).toUpperCase() + p.slice(1))
-    .join(' ');
-}
-
-function NavButton({ item, active, onSelect }: { item: NavItem; active: boolean; onSelect: (path: string) => void }) {
+function NavButton({ item, active, compact, onSelect }: { item: NavItem; active: boolean; compact: boolean; onSelect: (path: string) => void }) {
   const Icon = item.icon;
   return (
     <button
       onClick={() => onSelect(item.path)}
-      className={`w-full rounded-[10px] px-3.5 py-2.5 text-left text-[14.5px] transition flex items-center gap-3 ${
+      className={`w-full rounded-[10px] px-3 py-2 text-left text-[13px] transition flex items-center gap-3 ${compact ? 'md:justify-center' : ''} ${
         active
-          ? 'bg-primary/10 text-primary font-semibold'
+          ? 'bg-blue-50 text-primary font-semibold'
           : 'text-slate-600 font-medium hover:bg-slate-50 hover:text-slate-900'
       }`}
+      title={compact ? item.label : undefined}
+      aria-label={item.label}
       aria-current={active ? 'page' : undefined}
     >
-      <Icon size={19} strokeWidth={1.8} className={active ? 'text-primary' : 'text-slate-500'} />
-      <span className="truncate">{item.label}</span>
+      <Icon size={17} strokeWidth={1.8} className={active ? 'text-primary' : 'text-slate-500'} />
+      <span className={`truncate ${compact ? 'md:hidden' : ''}`}>{item.label}</span>
     </button>
   );
 }
 
 interface AppSidebarProps {
   user: any;
+  identity: Identity;
   activeModules: string[];
   pathname: string;
   onSignOut: () => void;
@@ -131,9 +36,12 @@ interface AppSidebarProps {
   onClose: () => void;
 }
 
-export default function AppSidebar({ user, activeModules, pathname, onSignOut, open, onClose }: AppSidebarProps) {
+export default function AppSidebar({ user, identity, activeModules, pathname, onSignOut, open, onClose }: AppSidebarProps) {
   const navigate = useNavigate();
   const sections = SECTIONS[user.role] || [];
+  const [compact, setCompact] = useState(false); // icons only, on wide screens
+  const hidden = compact ? 'md:hidden' : '';
+  const settingsItem = settingsItemFor(user.role);
 
   const select = (path: string) => {
     navigate(path);
@@ -148,43 +56,52 @@ export default function AppSidebar({ user, activeModules, pathname, onSignOut, o
       {open && <div className="fixed inset-0 z-30 bg-slate-900/30 md:hidden" onClick={onClose} />}
 
       <nav
-        className={`fixed inset-y-0 left-0 z-40 flex w-[258px] flex-col border-r border-[var(--border)] bg-white transition-transform duration-200 md:sticky md:top-0 md:h-screen md:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-[240px] shrink-0 flex-col border-r border-[var(--border)] bg-white transition-[transform,width] duration-200 ${
+          compact ? 'md:w-[60px]' : isAdmin(user.role) ? 'md:w-[220px]' : 'md:w-[208px]'
+        } md:sticky md:top-0 md:h-screen md:translate-x-0 ${
           open ? 'translate-x-0' : '-translate-x-full'
         } select-none`}
       >
-        <div className="flex h-[66px] shrink-0 items-center justify-between px-6 border-b border-[var(--border)]">
-          <button onClick={() => select('/')} className="flex items-center gap-2" aria-label="Home">
-            <img src={logo} alt="AiThinkers" className="h-[22px] w-auto object-contain" />
-            <span className="text-[16px] font-bold tracking-tight text-slate-900">HRMS</span>
+        <div className={`flex h-[54px] shrink-0 items-center gap-2.5 border-b border-[var(--border)] px-4 ${compact ? 'md:justify-center' : ''}`}>
+          <button onClick={() => setCompact(!compact)} className="hidden rounded-md p-1 text-slate-500 hover:bg-slate-100 md:block" aria-label={compact ? 'Expand menu' : 'Collapse menu'}>
+            <Menu size={17} />
           </button>
-          <button onClick={onClose} className="rounded-md p-1 text-slate-400 hover:bg-slate-100 md:hidden" aria-label="Close menu">
+          <button onClick={() => select('/')} className={`flex items-center gap-1.5 ${hidden}`} aria-label="Home">
+            <img src={logo} alt="AiThinkers" className="h-[21px] w-auto object-contain" />
+            <span className="text-[13.5px] font-bold tracking-tight text-slate-900">HRMS</span>
+          </button>
+          <button onClick={onClose} className="ml-auto rounded-md p-1 text-slate-400 hover:bg-slate-100 md:hidden" aria-label="Close menu">
             <X size={18} />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-2.5 py-3 space-y-4">
+        <div className="flex-1 overflow-y-auto px-2 py-2.5 space-y-4">
           {sections.map((section) => {
             const items = section.items.filter((item) => !item.module || activeModules.includes(item.module));
             return (
               <div key={section.title} className="space-y-0.5">
-                {sections.length > 1 && (
-                  <div className="px-3.5 pb-1.5 pt-1 text-[10.5px] font-bold uppercase tracking-wider text-slate-400">
+                {section.title && sections.length > 1 && (
+                  <div className={`px-3 pb-1.5 pt-1 ${hidden} text-[10.5px] font-bold uppercase tracking-wider text-slate-400`}>
                     {section.title}
                   </div>
                 )}
                 {items.map((item) => (
-                  <NavButton key={item.path} item={item} active={isActive(item)} onSelect={select} />
+                  <NavButton key={item.path} item={item} compact={compact} active={isActive(item)} onSelect={select} />
                 ))}
               </div>
             );
           })}
+        </div>
 
-          <div className="space-y-0.5 border-t border-[var(--border)] pt-4">
+        <div className="shrink-0 border-t border-[var(--border)] px-2 pb-1 pt-2">
+          <div className="space-y-0.5">
             <NavButton
-              item={{ label: 'AI HR Assistant', path: '/ai-assistant', icon: Bot }}
+              item={helpItem}
+              compact={compact}
               active={pathname === '/ai-assistant'}
               onSelect={select}
             />
+            <NavButton item={settingsItem} compact={compact} active={isActive(settingsItem)} onSelect={select} />
             {/* AIDLC Agents menu item disabled for now (route is commented out in App.tsx).
             {user.role === 'super_admin' && (
               <NavButton
@@ -197,16 +114,12 @@ export default function AppSidebar({ user, activeModules, pathname, onSignOut, o
           </div>
         </div>
 
-        <div className="shrink-0 border-t border-[var(--border)] p-3">
-          <div className="flex items-center gap-3 rounded-lg px-2.5 py-2.5">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-secondary text-xs font-bold text-white shadow-sm">
-              {initialsFor(user.email)}
-            </span>
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-[14px] font-semibold text-slate-900" title={user.email}>
-                {displayNameFor(user.email) || user.email}
-              </div>
-              <div className="truncate text-[11px] text-slate-500">{ROLE_LABELS[user.role] || user.role}</div>
+        <div className="shrink-0 px-2 pb-3">
+          <div className={`flex items-center gap-2.5 px-2.5 py-1.5 ${compact ? 'md:flex-col md:px-0' : ''}`}>
+            <Avatar src={identity.photo} name={identity.name} className="h-7 w-7 shrink-0 rounded-full text-[10px]" />
+            <div className={`min-w-0 flex-1 ${hidden}`}>
+              <div className="truncate text-[12px] font-bold text-slate-900" title={user.email}>{identity.name}</div>
+              <div className="truncate text-[10.5px] text-slate-400">{identity.subtitle}</div>
             </div>
             <button
               onClick={onSignOut}
@@ -214,7 +127,7 @@ export default function AppSidebar({ user, activeModules, pathname, onSignOut, o
               title="Sign out"
               aria-label="Sign out"
             >
-              <LogOut size={16} />
+              <LogOut size={14} />
             </button>
           </div>
         </div>

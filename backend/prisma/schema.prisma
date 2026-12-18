@@ -17,38 +17,151 @@ model Company {
   themeSettings     String         @default("{\"primary\":\"#3b82f6\",\"secondary\":\"#1e3a8a\",\"fontFamily\":\"Inter, sans-serif\",\"logoUrl\":\"\"}") // JSON string
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
+  workdayEnd        String         @default("18:00") // "HH:mm", shown to employees as their expected check-out
+  leaveAllowances   Json? // days per year and type: { casual, sick, annual, optional }; null = defaults in leave.rules.ts
+  holidays          Json? // [{ name, date: "YYYY-MM-DD" }]
   employees         Employee[]
   auths             Auth[]
   tenantModules     TenantModule[]
 }
 
 model Auth {
-  id          String    @id @default(uuid())
-  email       String    @unique
-  cognitoSub  String?   @unique // AWS Cognito subject ("sub" claim); passwords are managed by Cognito, never stored here
-  role        String    @default("employee") // "super_admin" | "tenant_admin" | "employee"
+  id          String             @id @default(uuid())
+  email       String             @unique
+  cognitoSub  String?            @unique // AWS Cognito subject ("sub" claim); passwords are managed by Cognito, never stored here
+  role        String             @default("employee") // "super_admin" | "tenant_admin" | "employee"
   tenantId    String? // null for Super Admin
-  company     Company?  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  company     Company?           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
   lastLoginAt DateTime? // optional timestamp of last successful login
+  profile     UserProfile?
+  employeeId  String? // super admin only: the employee record shown on their own dashboard
+  employee    Employee?          @relation(fields: [employeeId], references: [id], onDelete: SetNull)
+  tokens      AuthToken[]
+  documents   EmployeeDocument[]
 }
 
 model Employee {
-  id                String   @id @default(uuid())
-  employeeCode      String   @unique
+  id                String        @id @default(uuid())
+  employeeCode      String        @unique
   firstName         String
   lastName          String
-  email             String   @unique
+  email             String        @unique
   department        String?
   designation       String?
   monthlySalary     Float? // gross monthly pay; payroll drafts are skipped when unset
-  monthlyDeductions Float    @default(0)
-  joinedAt          DateTime @default(now())
+  monthlyDeductions Float         @default(0)
+  joinedAt          DateTime      @default(now())
   tenantId          String
-  company           Company  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  company           Company       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  linkedLogins      Auth[] // super admins who use this record on their dashboard
+  reportProfiles    UserProfile[] // profiles of the people who report to this employee
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+}
+
+// "My Profile" data, one row per login. Kept apart from Employee because every employee can list /employees.
+model UserProfile {
+  id                     String    @id @default(uuid())
+  authId                 String    @unique
+  auth                   Auth      @relation(fields: [authId], references: [id], onDelete: Cascade)
+  tenantId               String? // null for Super Admin
+  fullName               String? // admins only; an employee's name lives on Employee
+  jobTitle               String?
+  phone                  String?
+  alternatePhone         String?
+  personalEmail          String?
+  bloodGroup             String?
+  maritalStatus          String?
+  tshirtSize             String?
+  photo                  String? // small data URL, resized in the browser
+  currentAddress         Json?
+  permanentAddress       Json?
+  permanentSameAsCurrent Boolean   @default(false)
+  primaryContact         Json?
+  secondaryContact       Json?
+  // HR-managed: only the company admin can change these
+  dateOfBirth            DateTime?
+  gender                 String?
+  nationality            String?
+  employmentType         String?
+  workMode               String?
+  officeLocation         String?
+  businessUnit           String?
+  grade                  String?
+  team                   String?
+  costCenter             String?
+  yearlyLeaveDays        Int? // leave allowance per financial year (April to March)
+  learningProgress       Int? // percent
+  performanceScore       Float? // out of 5
+  assets                 Json? // [{ name, serial }]
+  // Encrypted with DATA_ENCRYPTION_KEY; never returned by the API except masked or through "reveal"
+  panEncrypted           String?
+  aadhaarEncrypted       String?
+  // First-time setup
+  phoneVerifiedAt        DateTime?
+  personalReviewedAt     DateTime?
+  onboardedAt            DateTime?
+  employmentUpdatedAt    DateTime? // last change of the HR-managed employment details
+  employmentUpdatedBy    String?
+  managerId              String?
+  manager                Employee? @relation(fields: [managerId], references: [id], onDelete: SetNull)
+  updatedBy              String?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  @@index([tenantId])
+  @@index([managerId])
+}
+
+// One-time secrets: invitation and password-reset links, and 6-digit codes. Only hashes are stored.
+// A used "login" row also marks the Cognito session (sessionId) that passed the second step.
+model AuthToken {
+  id          String    @id @default(uuid())
+  authId      String
+  auth        Auth      @relation(fields: [authId], references: [id], onDelete: Cascade)
+  purpose     String // "invite" | "reset" | "login" | "phone"
+  secretHash  String
+  destination String? // phone number a "phone" code was sent to
+  payload     String? // encrypted Cognito tokens waiting for the login code
+  sessionId   String?
+  attempts    Int       @default(0)
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([secretHash])
+  @@index([authId, purpose])
+  @@index([sessionId])
+}
+
+// Personal documents (Aadhaar card, PAN card, ...). The file itself is encrypted with DATA_ENCRYPTION_KEY.
+model EmployeeDocument {
+  id        String   @id @default(uuid())
+  authId    String
+  auth      Auth     @relation(fields: [authId], references: [id], onDelete: Cascade)
+  tenantId  String
+  type      String // "aadhaar" | "pan" | "education" | "other"
+  name      String
+  mimeType  String
+  size      Int
+  data      Bytes
+  createdAt DateTime @default(now())
+
+  @@index([tenantId, authId])
+}
+
+model Announcement {
+  id        String   @id @default(uuid())
+  tenantId  String
+  title     String
+  text      String
+  tag       String   @default("General") // "Performance" | "Policy" | "Event" | "General"
+  createdBy String
+  createdAt DateTime @default(now())
+
+  @@index([tenantId, createdAt])
 }
 
 model Payroll {
@@ -82,7 +195,7 @@ model Leave {
   startDate  DateTime
   endDate    DateTime
   status     String   @default("pending") // "pending" | "approved" | "rejected"
-  type       String   @default("annual") // "annual" | "sick" | "casual"
+  type       String   @default("annual") // "annual" (shown as Earned) | "sick" | "casual" | "optional"
   tenantId   String
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt

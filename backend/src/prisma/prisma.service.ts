@@ -24,7 +24,7 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
             const tenantId = tenantContext.getTenantId();
 
             // Models that are tenant-scoped
-            const tenantScopedModels = ['Employee', 'Payroll', 'Attendance', 'Leave', 'Auth'];
+            const tenantScopedModels = ['Employee', 'Payroll', 'Attendance', 'Leave', 'Auth', 'UserProfile', 'EmployeeDocument', 'Announcement'];
 
             if (tenantId && tenantScopedModels.includes(model)) {
               const anyArgs = args as any;
@@ -56,7 +56,7 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
       }
     });
 
-    const models = ['auth', 'employee', 'payroll', 'attendance', 'leave', 'company', 'systemLog', 'emailTemplate', 'module', 'tenantModule', 'rolePermission'];
+    const models = ['auth', 'employee', 'payroll', 'attendance', 'leave', 'company', 'systemLog', 'emailTemplate', 'module', 'tenantModule', 'rolePermission', 'userProfile', 'employeeDocument', 'announcement'];
     for (const model of models) {
       Object.defineProperty(this, model, {
         get: () => this._extendedClient[model],

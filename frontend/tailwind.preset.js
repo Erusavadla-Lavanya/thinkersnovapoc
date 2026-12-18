@@ -11,6 +11,7 @@ const accent = Object.fromEntries(
 module.exports = {
   theme: {
     extend: {
+      fontFamily: { mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'] },
       colors: {
         brand: accent,
         blue: accent,

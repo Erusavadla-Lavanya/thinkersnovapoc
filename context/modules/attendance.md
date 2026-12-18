@@ -1,6 +1,6 @@
 # Module: attendance
 
-> Last verified: 2026-12-15
+> Last verified: 2026-12-18
 > Sources: backend/src/attendance/attendance.controller.ts, backend/src/attendance/attendance.service.ts, backend/src/attendance/dto/create-attendance.dto.ts, backend/src/attendance/attendance.service.spec.ts, frontend/packages/host/src/pages/tenant-admin/hooks/useAttendanceAdmin.ts, frontend/packages/host/src/pages/EmployeeDashboard.tsx
 
 **Keywords:** attendance, check in, check-in, check out, checkout, present, absent, remote, timesheet

@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Req } from '@nestjs/common';
 import { EmployeesService } from './employees.service';
 import { CreateEmployeeDto } from './dto/create-employee.dto';
 import { UpdateEmployeeDto } from './dto/update-employee.dto';
@@ -16,14 +16,14 @@ export class EmployeesController {
 
   @Roles('tenant_admin', 'employee', 'super_admin')
   @Get() 
-  findAll() { 
-    return this.employeesService.findAll(); 
+  findAll(@Req() req: any) { 
+    return this.employeesService.findAll(req.user); 
   }
 
   @Roles('tenant_admin', 'employee', 'super_admin')
   @Get(':id') 
-  findOne(@Param('id', ParseUUIDPipe) id: string) { 
-    return this.employeesService.findOne(id); 
+  findOne(@Param('id', ParseUUIDPipe) id: string, @Req() req: any) { 
+    return this.employeesService.findOneFor(id, req.user); 
   }
 
   @Roles('tenant_admin', 'super_admin')

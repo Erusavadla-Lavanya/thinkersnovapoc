@@ -1,7 +1,7 @@
 # Front-end refactor plan: thin pages
 
 > Covers review item 05 (oversized page files) and the remaining structural gaps.
-> **Status: planned, not started.** The working code was deliberately not changed when this plan was written. Do it as small refactor commits that change no behaviour, each verified with `npm run typecheck`, `npm run build` and a manual check in the browser.
+> **Status: `EmployeeDashboard.tsx` was split into sections on 17 Dec 2026 (data logic still in the page); the rest is planned, not started.** On 18 Dec 2026 the limits were still passed by `App.tsx` (394), `SuperAdmin.tsx` (296), `EmployeesTab.tsx` (255) and `RagAssistantPage.tsx` (254). The working code was deliberately not changed when this plan was written. Do it as small refactor commits that change no behaviour, each verified with `npm run typecheck`, `npm run build` and a manual check in the browser.
 
 ## Size rule
 

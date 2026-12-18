@@ -1,16 +1,15 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Building, RefreshCw } from 'lucide-react';
 import { useCompanyAdmin } from './tenant-admin/hooks/useCompanyAdmin';
 import { useEmployeesAdmin } from './tenant-admin/hooks/useEmployeesAdmin';
 import { useAttendanceAdmin } from './tenant-admin/hooks/useAttendanceAdmin';
 import { useLeaveAdmin } from './tenant-admin/hooks/useLeaveAdmin';
 import { usePayrollAdmin } from './tenant-admin/hooks/usePayrollAdmin';
-import DashboardTab from './tenant-admin/DashboardTab';
-import { Banner, HeroBanner } from '../components/ui';
+import { Banner } from '../components/ui';
 import EmployeesTab from './tenant-admin/EmployeesTab';
 import ModulesTab from './tenant-admin/ModulesTab';
 import SettingsTab from './tenant-admin/SettingsTab';
+import WorkplaceSettings from './tenant-admin/WorkplaceSettings';
 import ReportsTab from './tenant-admin/ReportsTab';
 import AttendanceTab from './tenant-admin/AttendanceTab';
 import LeaveTab from './tenant-admin/LeaveTab';
@@ -20,33 +19,28 @@ export default function TenantAdmin() {
   const location = useLocation();
 
   const getTabFromPath = () => {
-    if (location.pathname.includes('/company/employees') || location.pathname.includes('/admin/employees')) return 'employees';
-    if (location.pathname.includes('/company/modules') || location.pathname.includes('/admin/modules')) return 'modules';
-    if (location.pathname.includes('/company/settings') || location.pathname.includes('/admin/settings')) return 'settings';
-    if (location.pathname.includes('/company/reports') || location.pathname.includes('/admin/reports')) return 'reports';
-    if (location.pathname.includes('/company/attendance') || location.pathname.includes('/admin/attendance')) return 'attendance';
-    if (location.pathname.includes('/company/leave') || location.pathname.includes('/admin/leave')) return 'leave';
-    if (location.pathname.includes('/company/payroll') || location.pathname.includes('/admin/payroll')) return 'payroll';
-    return 'dashboard';
+    const tab = location.pathname.split('/')[2];
+    return ['modules', 'settings', 'reports', 'attendance', 'leave', 'payroll'].includes(tab) ? tab : 'employees';
   };
 
+  const isCompanyAdmin = location.pathname.startsWith('/company');
   const activeTab = getTabFromPath();
 
   const [success, setSuccess] = useState('');
   const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
 
   const company = useCompanyAdmin({ setSuccess, setError });
-  const employeesHook = useEmployeesAdmin({ setSuccess, setError, onChanged: company.fetchKpis });
-  const attendance = useAttendanceAdmin({ setSuccess, setError, onChanged: company.fetchKpis });
+  // A super admin has no company of their own to load.
+  const onChanged = async () => void (isCompanyAdmin && (await company.fetchKpis()));
+  const employeesHook = useEmployeesAdmin({ setSuccess, setError, onChanged });
+  const attendance = useAttendanceAdmin({ setSuccess, setError, onChanged });
   const leave = useLeaveAdmin({ setSuccess, setError });
-  const payroll = usePayrollAdmin({ setSuccess, setError, onChanged: company.fetchKpis });
+  const payroll = usePayrollAdmin({ setSuccess, setError, onChanged });
 
   const loadAll = async () => {
-    setLoading(true);
     setError('');
     try {
-      await Promise.all([company.fetchKpis(), employeesHook.fetchEmployees(), company.fetchSettings()]);
+      await Promise.all([employeesHook.fetchEmployees(), ...(isCompanyAdmin ? [company.fetchKpis(), company.fetchSettings()] : [])]);
       if (activeTab === 'attendance') {
         await attendance.fetchAttendanceLogs();
       } else if (activeTab === 'leave') {
@@ -57,7 +51,6 @@ export default function TenantAdmin() {
     } catch (e) {
       console.error(e);
     }
-    setLoading(false);
   };
 
   useEffect(() => {
@@ -66,24 +59,11 @@ export default function TenantAdmin() {
   }, [activeTab]);
 
   return (
-    <div className="space-y-6">
-      <HeroBanner
-        eyebrow={location.pathname.startsWith('/admin') ? 'Super Admin' : 'Company Admin'}
-        title={`${company.companyName || 'Company'} Admin Portal`}
-        subtitle="Manage organization directory, subscribe modules and view department analytics."
-        actions={
-          <button onClick={loadAll} className="hrms-btn-hero" title="Refresh Data">
-            <RefreshCw size={17} />
-            Refresh
-          </button>
-        }
-      />
-
+    <div className="mx-auto max-w-[1290px] space-y-6">
       {success && <Banner kind="success">{success}</Banner>}
 
       {error && <Banner kind="error">{error}</Banner>}
 
-      {activeTab === 'dashboard' && <DashboardTab kpis={company.kpis} modulesMap={company.modulesMap} />}
       {activeTab === 'employees' && <EmployeesTab {...employeesHook} />}
       {activeTab === 'modules' && (
         <ModulesTab modulesMap={company.modulesMap} handleToggleModule={company.handleToggleModule} />
@@ -98,6 +78,7 @@ export default function TenantAdmin() {
           handleSaveTheme={company.handleSaveTheme}
         />
       )}
+      {activeTab === 'settings' && <WorkplaceSettings setSuccess={setSuccess} setError={setError} />}
       {activeTab === 'reports' && <ReportsTab employees={employeesHook.employees} payrolls={payroll.payrolls} />}
       {activeTab === 'attendance' && (
         <AttendanceTab

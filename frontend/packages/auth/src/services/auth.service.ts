@@ -110,9 +110,21 @@ class AuthService {
 
   async getSession() {
     try {
-      const res = await fetch(`${this.baseUrl}/auth/me`, {
+      const me = () => fetch(`${this.baseUrl}/auth/me`, {
         credentials: 'include',
+        headers: sessionStorage.getItem('hrms.accessToken') ? { Authorization: `Bearer ${sessionStorage.getItem('hrms.accessToken')}` } : {},
       });
+      let res = await me();
+      // The access cookie lasts about an hour; the refresh cookie keeps the person signed in until they sign out.
+      if (res.status === 401) {
+        const refreshed = await fetch(`${this.baseUrl}/auth/refresh`, { method: 'POST', credentials: 'include' });
+        if (refreshed.ok) {
+          const payload = await refreshed.json().catch(() => ({}));
+          if (payload.tokens?.accessToken) sessionStorage.setItem('hrms.accessToken', payload.tokens.accessToken);
+          if (payload.tokens?.idToken) sessionStorage.setItem('hrms.idToken', payload.tokens.idToken);
+          res = await me();
+        }
+      }
       if (!res.ok) {
         sessionStorage.removeItem('hrms.user');
         return null;

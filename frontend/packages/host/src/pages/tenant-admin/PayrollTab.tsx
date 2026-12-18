@@ -1,22 +1,20 @@
-import { 
-  Building, Users, Layers, Sliders, BarChart2, Plus, 
-  Trash2, Edit, Save, X, ToggleLeft, ToggleRight, 
-  RefreshCw, CheckCircle, AlertTriangle, Play, Square, Calendar, FileText
-} from 'lucide-react';
+import { CheckCircle, DollarSign, Hourglass, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { PageHeader, StatCard, StatusPill } from '../../components/ui';
+import EmployeeCell from './EmployeeCell';
+
+const monthOf = (p: any) => new Date(p.period).toLocaleString('default', { month: 'short', year: 'numeric' });
 
 export default function PayrollTab(props: any) {
   const { payrolls, employees, selectedEmployeeId, setSelectedEmployeeId, payrollMonth, setPayrollMonth, payrollYear, setPayrollYear, payrollGross, setPayrollGross, payrollDeductions, setPayrollDeductions, showPayrollForm, setShowPayrollForm, fetchPayrolls, handleCreatePayroll, handleMarkPayrollPaid, handleDeletePayroll } : any = props;
+  const newest = [...payrolls].sort((a: any, b: any) => new Date(b.period).getTime() - new Date(a.period).getTime())[0];
+  const latest = newest ? payrolls.filter((p: any) => monthOf(p) === monthOf(newest)) : [];
   return (
-        <div className="space-y-6">
-          <div className="flex justify-between items-center border-b pb-4">
-            <div>
-              <h3 className="text-[20px] font-bold tracking-tight text-slate-900">Payroll Processing & Ledger</h3>
-              <p className="text-slate-500 text-sm mt-0.5">Calculate payouts, generate payslips, and dispatch monthly wages.</p>
-            </div>
+        <div className="space-y-5">
+          <PageHeader title="Payroll" subtitle="Calculate payouts, generate payslips, and dispatch monthly wages." actions={<>
             <div className="flex gap-2">
               <button 
                 onClick={() => setShowPayrollForm(!showPayrollForm)}
-                className="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-1.5 px-3 rounded-lg flex items-center gap-1.5 transition text-sm shadow"
+                className="hrms-btn-primary !py-2"
               >
                 <Plus size={16} /> Process Payroll
               </button>
@@ -27,6 +25,11 @@ export default function PayrollTab(props: any) {
                 <RefreshCw size={14} /> Refresh Ledger
               </button>
             </div>
+          </>} />
+          <div className="grid gap-4 sm:grid-cols-3">
+            <StatCard icon={DollarSign} tone="green" value={`₹${latest.reduce((sum: number, p: any) => sum + p.netAmount, 0).toLocaleString()}`} label="Last Payroll" badge={latest[0] && monthOf(latest[0])} />
+            <StatCard icon={CheckCircle} tone="blue" value={payrolls.filter((p: any) => p.status === 'paid').length} label="Payslips Paid" />
+            <StatCard icon={Hourglass} tone="amber" value={payrolls.filter((p: any) => p.status !== 'paid').length} label="Waiting for Payment" />
           </div>
 
           {showPayrollForm && (
@@ -97,7 +100,7 @@ export default function PayrollTab(props: any) {
             </form>
           )}
 
-          <div className="hrms-card overflow-hidden">
+          <div className="hrms-card overflow-x-auto">
             <table className="w-full text-left border-collapse text-[13px]">
               <thead>
                 <tr className="bg-slate-50/80 border-b border-[var(--border)]">
@@ -115,10 +118,7 @@ export default function PayrollTab(props: any) {
                   const emp = employees.find((e: any) => e.id === p.employeeId);
                   return (
                     <tr key={p.id} className="hover:bg-slate-50/70 transition">
-                      <td className="p-4">
-                        <div className="font-semibold text-slate-900">{emp ? `${emp.firstName} ${emp.lastName}` : 'Unknown Employee'}</div>
-                        <div className="text-xs text-slate-500 font-mono">{emp?.employeeCode || p.employeeId}</div>
-                      </td>
+                      <EmployeeCell employee={emp} fallback={p.employeeId} />
                       <td className="p-4 font-semibold text-slate-700">
                         {new Date(p.period).toLocaleString('default', { month: 'long', year: 'numeric' })}
                       </td>
@@ -126,9 +126,7 @@ export default function PayrollTab(props: any) {
                       <td className="p-4 text-slate-600">₹ {p.deductions.toLocaleString()}</td>
                       <td className="p-4 text-primary font-bold">₹ {p.netAmount.toLocaleString()}</td>
                       <td className="p-4">
-                        <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold border ${p.status === 'paid' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-50 text-slate-700 border-slate-200'}`}>
-                          {p.status}
-                        </span>
+                        <StatusPill status={p.status} />
                       </td>
                       <td className="p-4 text-center">
                         <div className="flex justify-center gap-1.5">

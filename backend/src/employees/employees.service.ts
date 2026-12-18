@@ -7,6 +7,9 @@ import { RedisService } from '../auth/redis.service';
 import { generateTemporaryPassword } from '../auth/password.util';
 import { MailService } from '../mail/mail.service';
 
+/** What employees may see of each other. Salary and deductions are for admins only. */
+const DIRECTORY_COLUMNS = { id: true, employeeCode: true, firstName: true, lastName: true, email: true, department: true, designation: true } as const;
+
 @Injectable()
 export class EmployeesService {
   constructor(
@@ -77,8 +80,17 @@ export class EmployeesService {
     return password ? employee : { ...employee, temporaryPassword: rawPassword };
   }
 
-  async findAll() {
+  async findAll(user: { role: string }) {
+    if (user.role === 'employee') return this.prisma.employee.findMany({ select: DIRECTORY_COLUMNS });
+    // A super admin sees every company, so the company is named next to each person.
+    if (user.role === 'super_admin') return this.prisma.employee.findMany({ include: { company: { select: { name: true } } } });
     return this.prisma.employee.findMany();
+  }
+
+  async findOneFor(id: string, user: { role: string }) {
+    const employee = await this.findOne(id);
+    if (user.role !== 'employee') return employee;
+    return Object.fromEntries(Object.keys(DIRECTORY_COLUMNS).map((key) => [key, (employee as any)[key]]));
   }
 
   async findOne(id: string) {

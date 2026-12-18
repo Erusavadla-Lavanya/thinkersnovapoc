@@ -1,7 +1,7 @@
 # Frontend architecture
 
-> Last verified: 2026-12-15
-> Sources: frontend/package.json, frontend/tsconfig.base.json, frontend/packages/host/webpack.config.js, frontend/packages/auth/webpack.config.js, frontend/packages/host/src/App.tsx, frontend/packages/host/src/utils/api.ts, frontend/packages/host/src/components/routing/ProtectedRoute.tsx, frontend/packages/host/src/components/ui/index.tsx, frontend/packages/auth/src/services/auth.service.ts
+> Last verified: 2026-12-18
+> Sources: frontend/package.json, frontend/tsconfig.base.json, frontend/packages/host/webpack.config.js, frontend/packages/auth/webpack.config.js, frontend/packages/host/src/App.tsx, frontend/packages/host/src/utils/api.ts, frontend/packages/host/src/components/routing/ProtectedRoute.tsx, frontend/packages/host/src/components/ui/index.tsx, frontend/packages/auth/src/services/auth.service.ts, frontend/packages/host/src/components/layout/navigation.ts, frontend/packages/host/src/components/layout/useIdentity.ts
 
 ## Workspaces (`frontend/packages/*`)
 
@@ -32,18 +32,26 @@ Public: `/login`, `/register`, `/403`, `/unauthorized`. Protected (via `Protecte
 
 | Path | Roles | Module gate | Page |
 |---|---|---|---|
-| `/admin/dashboard` | super_admin | – | `PlatformOverview` (`pages/super-admin/`) |
 | `/admin/tenants`, `/admin/modules` | super_admin | – | `SuperAdmin` |
 | `/admin/system` | super_admin | – | `SuperAdmin`, **commented out** (by request) |
-| `/admin/employees`, `/admin/attendance`, `/admin/leave`, `/admin/payroll` | super_admin | – | `TenantAdmin` |
-| `/company/dashboard`, `/company/employees`, `/company/modules`, `/company/settings`, `/company/reports` | tenant_admin | – | `TenantAdmin` |
-| `/company/attendance`, `/company/leave`, `/company/payroll` | tenant_admin | attendance / leave / payroll | `TenantAdmin` |
-| `/employee/home` | employee | – | `EmployeeDashboard` |
-| `/employee/attendance`, `/employee/leave`, `/employee/payroll` | employee | attendance / leave / payroll | `EmployeeDashboard` |
+| `<base>/dashboard` (`<base>` = `/admin` for super_admin, `/company` for tenant_admin) | admins | – | `organization/OrganizationHome` |
+| `<base>/attendance`, `<base>/leave`, `<base>/payroll` | admins | attendance / leave / payroll (tenant_admin only) | `TenantAdmin` |
+| `<base>/employees` (My Team) | admins | – | `TenantAdmin` |
+| `<base>/employees/:employeeId/profile` | admins | – | `profile/ProfilePage` |
+| `<base>/documents`, `<base>/assets`, `<base>/performance` | admins | – | `organization/PeoplePages` |
+| `/company/modules`, `/company/settings`, `/company/reports` | tenant_admin | – | `TenantAdmin` |
+| `/employee/home`, `/employee/attendance`, `/employee/leave`, `/employee/payroll` | employee | attendance / leave / payroll | `EmployeeDashboard` |
+| `/employee/documents`, `/employee/team` | employee | – | `employee/InfoPages` |
+| `/profile` | all three | – | `profile/ProfilePage` |
+| `/settings` | all three | – | `profile/AccountSettings` |
 | `/ai-assistant` | all three | – | `RagAssistantPage` |
 | `/aidlc` | super_admin | – | `AidlcDashboardPage`, **commented out** (not used in this project) |
 
 `ProtectedRoute` reads `sessionStorage['hrms.user']` for role and `sessionStorage['hrms.modules']` for the module gate. These are UI gates only; the backend enforces access.
+
+## Menu
+
+`components/layout/navigation.ts` is the only place that lists the sidebar items per role; the header titles and `homePathFor(role)` come from it too.
 
 ## State and data
 

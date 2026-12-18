@@ -1,9 +1,13 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { MemoryRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import SuperAdmin from './pages/SuperAdmin';
-import PlatformOverview from './pages/super-admin/PlatformOverview';
 import TenantAdmin from './pages/TenantAdmin';
 import EmployeeDashboard from './pages/EmployeeDashboard';
+import InfoPages, { NoEmployeeRecord } from './pages/employee/InfoPages';
+import OrganizationHome from './pages/organization/OrganizationHome';
+import PeoplePages from './pages/organization/PeoplePages';
+import AccountSettings from './pages/profile/AccountSettings';
+import ProfilePage from './pages/profile/ProfilePage';
 import RagAssistantPage from './pages/ai/RagAssistantPage';
 // AIDLC Agents UI disabled for now. To re-enable, uncomment this import and the /aidlc route below.
 // import AidlcDashboardPage from './pages/ai/AidlcDashboardPage';
@@ -11,6 +15,9 @@ import { Lock } from 'lucide-react';
 import { apiRequest } from './utils/api';
 import AppHeader from './components/layout/AppHeader';
 import AppSidebar from './components/layout/AppSidebar';
+import { adminBase, homePathFor } from './components/layout/navigation';
+import { useEmployeeOverview } from './components/layout/useEmployeeOverview';
+import { useIdentity } from './components/layout/useIdentity';
 import { HomeRedirect, ProtectedRoute } from './components/routing/ProtectedRoute';
 import { applyThemeColors, applyThemeFont, resetTheme } from './theme';
 
@@ -84,12 +91,6 @@ const applyTenantTheme = async (userObj?: any) => {
   }
 };
 
-const getHomePathForRole = (role?: string) => {
-  if (role === 'super_admin') return '/admin/dashboard';
-  if (role === 'tenant_admin') return '/company/dashboard';
-  return '/employee/home';
-};
-
 function MainLayout() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -97,6 +98,8 @@ function MainLayout() {
   const [activeModules, setActiveModules] = useState<string[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
   const locationRef = useRef(location);
+  const { overview, error: overviewError } = useEmployeeOverview(user, location.pathname);
+  const identity = useIdentity(user);
 
   useEffect(() => {
     locationRef.current = location;
@@ -156,13 +159,7 @@ function MainLayout() {
       applyTenantTheme(updatedUser);
       fetchAndStoreModules(updatedUser);
 
-      if (updatedUser?.role === 'super_admin') {
-        navigate('/admin/dashboard');
-      } else if (updatedUser?.role === 'tenant_admin') {
-        navigate('/company/dashboard');
-      } else {
-        navigate('/employee/home');
-      }
+      navigate(homePathFor(updatedUser?.role));
     };
 
     const handleLogout = () => {
@@ -201,7 +198,7 @@ function MainLayout() {
       void fetchAndStoreModules(parsedUser);
 
       if (['/', '/login', '/register'].includes(locationRef.current.pathname)) {
-        navigate(getHomePathForRole(parsedUser.role), { replace: true });
+        navigate(homePathFor(parsedUser.role), { replace: true });
       }
     };
 
@@ -257,8 +254,8 @@ function MainLayout() {
                 <Lock className="mx-auto text-rose-500 h-16 w-16" />
                 <h1 className="text-2xl font-bold text-slate-800">403 - Access Denied</h1>
                 <p className="text-slate-500 text-sm">You do not have the required permissions or subscriptions to view this page.</p>
-                <button onClick={() => navigate('/')} className="hrms-btn-primary w-full">
-                  Go to Dashboard
+                <button onClick={handleSignOut} className="hrms-btn-primary w-full">
+                  Sign in
                 </button>
               </div>
             } />
@@ -286,6 +283,7 @@ function MainLayout() {
       {user && (
         <AppSidebar
           user={user}
+          identity={identity}
           activeModules={activeModules}
           pathname={location.pathname}
           onSignOut={handleSignOut}
@@ -297,6 +295,8 @@ function MainLayout() {
       <div className="flex min-w-0 flex-1 flex-col">
         <AppHeader
           user={user}
+          identity={identity}
+          activeModules={activeModules}
           pathname={location.pathname}
           onSignOut={handleSignOut}
           onHome={() => navigate('/')}
@@ -304,117 +304,65 @@ function MainLayout() {
         />
 
         {/* Workspace Content */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-7 min-h-[calc(100vh-66px)]">
+        <main className="flex-1 p-4 sm:p-5 lg:p-[22px] min-h-[calc(100vh-54px)]">
           <Routes>
-            {/* Super Admin Dashboard Routes */}
-            <Route path="/admin/dashboard" element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
-                <PlatformOverview />
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/tenants" element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
-                <SuperAdmin />
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/modules" element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
-                <SuperAdmin />
-              </ProtectedRoute>
-            } />
-            {/* System Settings & Logs disabled for now. To re-enable, uncomment this route, the sidebar
-                item in AppSidebar.tsx and the SystemTab block in SuperAdmin.tsx.
-            <Route path="/admin/system" element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
-                <SuperAdmin />
-              </ProtectedRoute>
-            } />
-            */}
-            <Route path="/admin/employees" element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
-                <TenantAdmin />
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/attendance" element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
-                <TenantAdmin />
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/leave" element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
-                <TenantAdmin />
-              </ProtectedRoute>
-            } />
-            <Route path="/admin/payroll" element={
-              <ProtectedRoute allowedRoles={['super_admin']}>
-                <TenantAdmin />
-              </ProtectedRoute>
-            } />
+            {/* Admin pages: the same for both admin roles. A super admin sees all companies, a company admin their own. */}
+            {(['super_admin', 'tenant_admin'] as const).flatMap((role) => {
+              const base = adminBase(role);
+              const page = (path: string, element: JSX.Element, module?: string) => (
+                <Route key={base + path} path={base + path} element={<ProtectedRoute allowedRoles={[role]} module={module}>{element}</ProtectedRoute>} />
+              );
+              return [
+                page('/dashboard', <OrganizationHome role={role} activeModules={activeModules} />),
+                page('/attendance', <TenantAdmin />, 'attendance'),
+                page('/leave', <TenantAdmin />, 'leave'),
+                page('/payroll', <TenantAdmin />, 'payroll'),
+                page('/employees', <TenantAdmin />),
+                page('/employees/:employeeId/profile', <ProfilePage user={user} activeModules={activeModules} />),
+                page('/documents', <PeoplePages page="documents" role={role} />),
+                page('/assets', <PeoplePages page="assets" role={role} />),
+                page('/performance', <PeoplePages page="performance" role={role} />),
+              ];
+            })}
 
-            {/* Tenant Admin Dashboard Routes */}
-            <Route path="/company/dashboard" element={
-              <ProtectedRoute allowedRoles={['tenant_admin']}>
-                <TenantAdmin />
-              </ProtectedRoute>
-            } />
-            <Route path="/company/employees" element={
-              <ProtectedRoute allowedRoles={['tenant_admin']}>
-                <TenantAdmin />
-              </ProtectedRoute>
-            } />
-            <Route path="/company/modules" element={
-              <ProtectedRoute allowedRoles={['tenant_admin']}>
-                <TenantAdmin />
-              </ProtectedRoute>
-            } />
-            <Route path="/company/settings" element={
-              <ProtectedRoute allowedRoles={['tenant_admin']}>
-                <TenantAdmin />
-              </ProtectedRoute>
-            } />
-            <Route path="/company/reports" element={
-              <ProtectedRoute allowedRoles={['tenant_admin']}>
-                <TenantAdmin />
-              </ProtectedRoute>
-            } />
-            <Route path="/company/attendance" element={
-              <ProtectedRoute allowedRoles={['tenant_admin']} module="attendance">
-                <TenantAdmin />
-              </ProtectedRoute>
-            } />
-            <Route path="/company/leave" element={
-              <ProtectedRoute allowedRoles={['tenant_admin']} module="leave">
-                <TenantAdmin />
-              </ProtectedRoute>
-            } />
-            <Route path="/company/payroll" element={
-              <ProtectedRoute allowedRoles={['tenant_admin']} module="payroll">
-                <TenantAdmin />
-              </ProtectedRoute>
-            } />
+            {/* Super admin only. System Settings & Logs (/admin/system) is disabled for now: to re-enable it, add the
+                path here and uncomment the sidebar item in navigation.ts and the SystemTab block in SuperAdmin.tsx. */}
+            {['/admin/tenants', '/admin/modules'].map((path) => (
+              <Route key={path} path={path} element={<ProtectedRoute allowedRoles={['super_admin']}><SuperAdmin /></ProtectedRoute>} />
+            ))}
 
-            {/* Employee Dashboard Routes */}
-            <Route path="/employee/home" element={
-              <ProtectedRoute allowedRoles={['employee']}>
-                <EmployeeDashboard />
-              </ProtectedRoute>
-            } />
-            <Route path="/employee/attendance" element={
-              <ProtectedRoute allowedRoles={['employee']} module="attendance">
-                <EmployeeDashboard />
-              </ProtectedRoute>
-            } />
-            <Route path="/employee/leave" element={
-              <ProtectedRoute allowedRoles={['employee']} module="leave">
-                <EmployeeDashboard />
-              </ProtectedRoute>
-            } />
-            <Route path="/employee/payroll" element={
-              <ProtectedRoute allowedRoles={['employee']} module="payroll">
-                <EmployeeDashboard />
-              </ProtectedRoute>
-            } />
+            {/* Company admin only */}
+            {['/company/modules', '/company/settings', '/company/reports'].map((path) => (
+              <Route key={path} path={path} element={<ProtectedRoute allowedRoles={['tenant_admin']}><TenantAdmin /></ProtectedRoute>} />
+            ))}
 
+            {/* Employee pages: own data only */}
+            {[['home'], ['attendance', 'attendance'], ['leave', 'leave'], ['payroll', 'payroll']].map(([page, module]) => (
+              <Route key={page} path={`/employee/${page}`} element={
+                <ProtectedRoute allowedRoles={['employee']} module={module}>
+                  {overviewError ? <NoEmployeeRecord message={overviewError} /> : <EmployeeDashboard overview={overview} />}
+                </ProtectedRoute>
+              } />
+            ))}
+            {['documents', 'team'].map((page) => (
+              <Route key={page} path={`/employee/${page}`} element={
+                <ProtectedRoute allowedRoles={['employee']}>
+                  {overviewError ? <NoEmployeeRecord message={overviewError} /> : <InfoPages overview={overview} />}
+                </ProtectedRoute>
+              } />
+            ))}
+
+            {/* Every role */}
+            <Route path="/profile" element={
+              <ProtectedRoute allowedRoles={['super_admin', 'tenant_admin', 'employee']}>
+                <ProfilePage user={user} activeModules={activeModules} />
+              </ProtectedRoute>
+            } />
+            <Route path="/settings" element={
+              <ProtectedRoute allowedRoles={['super_admin', 'tenant_admin', 'employee']}>
+                <AccountSettings user={user} />
+              </ProtectedRoute>
+            } />
             <Route path="/ai-assistant" element={
               <ProtectedRoute allowedRoles={['super_admin', 'tenant_admin', 'employee']}>
                 <RagAssistantPage user={user} />
